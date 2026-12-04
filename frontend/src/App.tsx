@@ -126,22 +126,24 @@ export const App: React.FC = () => {
   }
 
   // Exact Requested Sidebar Navigation Links in sequence:
-  // "On left corner the Product logo and Name as 'Raitra Mitra" Below that "co-farmer Ai assistant " Below that Just profile below that Profitability below that govt schemes below that mandi price below that crop calender below that logout."
+  // Product identity and navigation for AgriNexa AI.
   const navItems = [
     { id: 'chat', label: language === 'kn' ? 'AI ಸಂಭಾಷಣೆ' : 'AI Assistant', icon: MessageSquare },
     { id: 'profile', label: language === 'kn' ? 'ಪ್ರೊಫೈಲ್' : 'Profile', icon: User },
+    { id: 'crops', label: language === 'kn' ? 'ಬೆಳೆ & AI/ML' : 'AI Crop & Disease Lab', icon: Sprout },
     { id: 'calculator', label: language === 'kn' ? 'ಲಾಭದಾಯಕತೆ' : 'Profitability', icon: Calculator },
     { id: 'schemes', label: language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Govt Schemes', icon: ShieldCheck },
     { id: 'market', label: language === 'kn' ? 'ಮಾರುಕಟ್ಟೆ ಬೆಲೆ' : 'Mandi Price', icon: TrendingUp },
     { id: 'calendar', label: language === 'kn' ? 'ಬೆಳೆ ಕ್ಯಾಲೆಂಡರ್' : 'Crop Calendar', icon: Calendar },
     { id: 'documents', label: language === 'kn' ? 'ದಾಖಲೆ / ಮಣ್ಣು' : 'Soil & Docs', icon: FileText },
+    { id: 'services', label: language === 'kn' ? 'ಸಮೀಪದ ಕೇಂದ್ರಗಳು' : 'KVK & Labs', icon: Compass },
   ];
 
   return (
     <div className="min-h-screen h-screen w-full bg-[#0A0F0D] text-[#B0B0B0] flex overflow-hidden font-sans">
       {/* ========================================================================= */}
       {/* 1. LEFT SIDEBAR                                                           */}
-      {/* "On left corner the Product logo and Name as 'Raitra Mitra'               */}
+      {/* AgriNexa AI product identity and co-farmer assistant tagline.             */}
       {/*  Below that 'co-farmer Ai assistant'                                      */}
       {/*  Below that Just profile                                                  */}
       {/*  below that Profitability                                                 */}
@@ -170,7 +172,7 @@ export const App: React.FC = () => {
               </div>
               <div>
                 <h1 className="font-extrabold text-xl tracking-tight text-white flex items-center gap-1.5">
-                  <span>Raita Mitra</span>
+                  <span>{language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI' : 'AgriNexa AI'}</span>
                 </h1>
                 <p className="text-xs text-[#9ACD32] font-semibold tracking-wide">
                   Co-Farmer AI Assistant
@@ -293,6 +295,12 @@ export const App: React.FC = () => {
                   ? (language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಪರಿಶೀಲನೆ' : 'Government Agricultural Schemes')
                   : activeTab === 'market'
                   ? (language === 'kn' ? 'ಮಂಡಿ ಮಾರುಕಟ್ಟೆ ದರಗಳು' : 'Live Mandi Market Rates')
+                  : activeTab === 'crops'
+                  ? (language === 'kn' ? 'AI/ML ಬೆಳೆ ಮತ್ತು ರೋಗ ಮುನ್ಸೂಚನೆ' : 'AI/ML Crop, Disease & District Lab')
+                  : activeTab === 'documents'
+                  ? (language === 'kn' ? 'ಮಣ್ಣು ಆರೋಗ್ಯ ಕಾರ್ಡ್ ಮತ್ತು ದಾಖಲೆ ವಿಶ್ಲೇಷಣೆ' : 'Soil Health Card & Document Analyzer')
+                  : activeTab === 'services'
+                  ? (language === 'kn' ? 'ಸಮೀಪದ ಕೃಷಿ ವಿಜ್ಞಾನ ಕೇಂದ್ರಗಳು' : 'Nearby KVKs, Labs & Mandis')
                   : (language === 'kn' ? 'ಬೆಳೆ ವೇಳಾಪಟ್ಟಿ' : 'Crop Timetable & Tasks')}
               </span>
             </div>
@@ -406,6 +414,12 @@ export const App: React.FC = () => {
           {activeTab === 'crops' && (
             <div className="bg-[#141A17]/80 backdrop-blur-xl border border-[rgba(154,205,50,0.2)] rounded-3xl p-5 shadow-2xl">
               <CropsView language={language} currentUser={currentUser} />
+            </div>
+          )}
+
+          {activeTab === 'services' && (
+            <div className="bg-[#141A17]/80 backdrop-blur-xl border border-[rgba(154,205,50,0.2)] rounded-3xl p-5 shadow-2xl">
+              <NearbyView language={language} />
             </div>
           )}
         </div>

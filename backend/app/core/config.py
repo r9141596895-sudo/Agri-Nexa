@@ -1,28 +1,39 @@
+from pathlib import Path
 from typing import List, Optional
-from pydantic_settings import BaseSettings
-from pydantic import Field
-import os
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
 
 class Settings(BaseSettings):
-    APP_NAME: str = "Krishi Mitra"
+    APP_NAME: str = "AgriNexa AI"
     APP_ENV: str = "development"
     SECRET_KEY: str = "replace-with-a-secure-random-secret-krishi-mitra-2026"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
     # Groq API Configuration
-    GROQ_API_KEY: Optional[str] = Field(default=None, env="GROQ_API_KEY")
-    # Recommended default: llama-3.3-70b-versatile for superior multilingual and reasoning support
-    GROQ_MODEL: str = Field(default="llama-3.3-70b-versatile", env="GROQ_MODEL")
-    GROQ_BASE_URL: str = Field(default="https://api.groq.com/openai/v1", env="GROQ_BASE_URL")
+    GROQ_API_KEY: Optional[str] = Field(default=None)
+    GROQ_MODEL: str = Field(default="llama-3.3-70b-versatile")
+    GROQ_BASE_URL: str = Field(default="https://api.groq.com/openai/v1")
     GROQ_REQUEST_TIMEOUT: float = 30.0
+
+    # Embeddings & Knowledge Base Storage (resolved relative to REPO_ROOT for CWD safety)
+    EMBEDDING_PROVIDER: str = Field(default="local")
+    EMBEDDING_MODEL_NAME: str = Field(default="BAAI/bge-small-en-v1.5")
+    EMBEDDING_DIMENSION: int = 384
+    KNOWLEDGE_STORAGE_PATH: str = Field(default=str(REPO_ROOT / "backend" / "data" / "knowledge_storage"))
+    ML_ARTIFACTS_PATH: str = Field(default=str(REPO_ROOT / "backend" / "ml" / "artifacts"))
+    UPLOADS_PATH: str = Field(default=str(REPO_ROOT / "uploads"))
+    MAX_UPLOAD_BYTES: int = Field(default=10 * 1024 * 1024)
 
     # URLs
     FRONTEND_URL: str = "http://localhost:5173"
     BACKEND_URL: str = "http://localhost:8000"
 
     # Database
-    DATABASE_URL: str = "sqlite:///./krishi_mitra.db"
+    DATABASE_URL: str = Field(default=f"sqlite:///{REPO_ROOT / 'krishi_mitra.db'}")
 
     # Optional integrations
     WEATHER_API_KEY: Optional[str] = None
@@ -34,10 +45,33 @@ class Settings(BaseSettings):
 
     # Supported Languages
     SUPPORTED_LANGUAGES: List[str] = ["kn", "en", "hi"]
-    DEFAULT_LANGUAGE: str = "kn"  # Prioritize Kannada
+    DEFAULT_LANGUAGE: str = "kn"
 
-    class Config:
-        env_file = ".env"
-        extra = "ignore"
+    @field_validator("KNOWLEDGE_STORAGE_PATH", "ML_ARTIFACTS_PATH", "UPLOADS_PATH", mode="before")
+    @classmethod
+    def _resolve_repo_relative_path(cls, value: str) -> str:
+        path = Path(value)
+        if not path.is_absolute():
+            return str((REPO_ROOT / path).resolve())
+        return str(path)
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        if not isinstance(value, str):
+            return value
+        value = value.strip()
+        if value.startswith("postgres://"):
+            return "postgresql://" + value.removeprefix("postgres://")
+        if value.startswith("sqlite:///./"):
+            rel_part = value.removeprefix("sqlite:///./")
+            return f"sqlite:///{(REPO_ROOT / rel_part).resolve()}"
+        return value
+
+    model_config = SettingsConfigDict(
+        env_file=str(REPO_ROOT / ".env"),
+        extra="ignore",
+    )
+
 
 settings = Settings()

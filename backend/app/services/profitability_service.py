@@ -45,7 +45,7 @@ class ProfitabilityCalculatorService:
 
         # Percentage cost breakdown
         breakdown_percentages: Dict[str, float] = {}
-        cost_dict = data.costs.dict()
+        cost_dict = data.costs.model_dump()
         for k, v in cost_dict.items():
             pct = (v / total_costs * 100.0) if total_costs > 0 else 0.0
             breakdown_percentages[k] = round(pct, 2)

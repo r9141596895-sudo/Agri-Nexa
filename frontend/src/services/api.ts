@@ -1,4 +1,11 @@
-import { FarmerProfile, ProfitabilityResponse, CostBreakdown, CropPlan, WeatherData } from '../types';
+import {
+  FarmerProfile,
+  ProfitabilityResponse,
+  CostBreakdown,
+  CropPlan,
+  WeatherData,
+  NasaPowerWeatherData,
+} from '../types';
 import { cacheData, getCachedData } from '../offline/indexedDB';
 
 const BASE_URL = '/api/v1';
@@ -53,7 +60,8 @@ export async function sendChatMessage(
   message: string,
   conversationId?: string,
   language: string = 'kn',
-  farmProfileId?: number
+  farmProfileId?: number,
+  allowExternalLlm: boolean = false
 ) {
   const res = await fetch(`${BASE_URL}/chat`, {
     method: 'POST',
@@ -63,6 +71,7 @@ export async function sendChatMessage(
       conversation_id: conversationId || null,
       language,
       farm_profile_id: farmProfileId || null,
+      allow_external_llm: allowExternalLlm,
     }),
   });
   if (!res.ok) {
@@ -148,7 +157,7 @@ export async function getSchemesAssessment(extraAnswers?: Record<string, any>) {
   try {
     const res = await fetch(`${BASE_URL}/schemes/evaluate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify(extraAnswers || {}),
     });
     if (res.ok) {
@@ -223,17 +232,53 @@ export async function updateCropTaskStatus(taskId: number, status: string) {
   return await res.json();
 }
 
-export async function uploadDocument(file: File, documentCategory: string, language: string) {
+export async function uploadDocument(
+  file: File,
+  documentCategory: string,
+  language: string,
+  allowExternalLlm: boolean = false
+) {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('document_category', documentCategory);
   formData.append('language', language);
+  formData.append('allow_external_llm', String(allowExternalLlm));
+
+  const token = localStorage.getItem('krishi_mitra_token');
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
 
   const res = await fetch(`${BASE_URL}/documents/upload`, {
     method: 'POST',
+    headers,
     body: formData,
   });
-  if (!res.ok) throw new Error('Document upload failed');
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Document upload failed');
+  }
+  return await res.json();
+}
+
+export async function getDocuments() {
+  const res = await fetch(`${BASE_URL}/documents`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) return [];
+  return await res.json();
+}
+
+export async function deleteDocument(docId: number) {
+  const res = await fetch(`${BASE_URL}/documents/${docId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Failed to delete document');
+  }
   return await res.json();
 }
 
@@ -271,7 +316,18 @@ export async function getWeatherData(
   longitude?: number,
   language: string = 'kn'
 ): Promise<WeatherData> {
-  const cacheKey = `latest_weather_${(district || 'default').toLowerCase()}`;
+  const coordinatesKey =
+    typeof latitude === 'number' &&
+    typeof longitude === 'number' &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude)
+      ? `${latitude.toFixed(3)}_${longitude.toFixed(3)}`
+      : null;
+  const locationKey = coordinatesKey
+    ? `coords_${coordinatesKey}`
+    : `district_${(district || 'default').trim().toLowerCase().replace(/\s+/g, '_')}`;
+  const cacheKey = `latest_weather_v2_${locationKey}_${language}`;
+  let unavailableMessage: string | undefined;
   try {
     const params = new URLSearchParams();
     if (district) params.append('district', district);
@@ -285,23 +341,78 @@ export async function getWeatherData(
     if (res.ok) {
       const data = await res.json();
       if (data && data.available) {
+        data.is_live = data.is_live === true;
+        data.freshness = data.is_live ? 'live' : 'unavailable';
         await cacheData(cacheKey, data);
-        await cacheData('latest_weather', data);
+        return data;
       }
-      return data;
+      unavailableMessage = data?.message;
+    } else {
+      unavailableMessage = `Weather request failed (${res.status}).`;
     }
   } catch (e) {
-    console.warn('Network error fetching weather, reading cached weather...', e);
+    console.warn('Weather request failed; checking for a recent saved report.', e);
   }
+
   const cached = await getCachedData(cacheKey);
-  if (cached && cached.available) return cached;
+  const cachedAt = cached?.updated_at ? Date.parse(cached.updated_at) : NaN;
+  const cacheAgeMs = Date.now() - cachedAt;
+  const maxCacheAgeMs = 6 * 60 * 60 * 1000;
+  if (
+    cached?.available &&
+    (cached.source_kind === 'forecast' || cached.source_kind === 'current_observation') &&
+    Number.isFinite(cacheAgeMs) &&
+    cacheAgeMs >= 0 &&
+    cacheAgeMs <= maxCacheAgeMs
+  ) {
+    return {
+      ...cached,
+      is_live: false,
+      freshness: 'cached',
+      message: language === 'kn'
+        ? 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಿದ ಹವಾಮಾನ ವರದಿ. ಇದು ಈಗಿನ ನೇರ ವರದಿ ಅಲ್ಲ.'
+        : language === 'hi'
+        ? 'सहेजी गई मौसम रिपोर्ट दिखाई जा रही है; यह लाइव रिपोर्ट नहीं है।'
+        : 'Showing a recently saved weather report; this is not live data.',
+    };
+  }
 
   return {
     available: false,
     location_name: district || 'Farm Location',
-    message: language === 'kn' ? 'ಹವಾಮಾನ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ' : 'Weather information unavailable',
+    source: 'Live weather unavailable',
+    source_kind: 'unavailable',
+    is_live: false,
+    freshness: 'unavailable',
+    message: unavailableMessage || (language === 'kn'
+      ? 'ಹೊಸ ಹವಾಮಾನ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.'
+      : language === 'hi'
+      ? 'ताज़ा मौसम जानकारी उपलब्ध नहीं है। कृपया फिर से प्रयास करें।'
+      : 'Fresh weather information is unavailable. Please try again.'),
     updated_at: new Date().toISOString()
   };
+}
+
+export async function getNasaPowerObservations(
+  latitude: number,
+  longitude: number,
+  locationName: string,
+  days: number = 7
+): Promise<NasaPowerWeatherData> {
+  const params = new URLSearchParams({
+    latitude: latitude.toString(),
+    longitude: longitude.toString(),
+    location_name: locationName,
+    days: days.toString(),
+  });
+  const response = await fetch(`${BASE_URL}/weather/nasa-power?${params.toString()}`, {
+    headers: getAuthHeaders(),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail || `NASA POWER request failed (${response.status}).`);
+  }
+  return response.json();
 }
 
 // --- District-Wise Agricultural Data Endpoints ---
@@ -346,5 +457,71 @@ export async function getDistrictSoilProfile(district: string = 'Mandya') {
 export async function getDatasetCatalog() {
   const res = await fetch(`${BASE_URL}/agriculture/dataset-catalog`);
   if (!res.ok) return [];
+  return await res.json();
+}
+
+// --- Trained AI/ML Prediction Endpoints ---
+
+export async function predictCropML(payload: {
+  nitrogen: number;
+  phosphorus: number;
+  potassium: number;
+  temperature: number;
+  humidity: number;
+  ph: number;
+  rainfall: number;
+  top_k?: number;
+  language?: string;
+}) {
+  const res = await fetch(`${BASE_URL}/ml/predict-crop`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'ML crop prediction failed');
+  }
+  return await res.json();
+}
+
+export async function predictDiseaseML(payload: {
+  symptoms: string;
+  crop?: string;
+  language?: string;
+}) {
+  const res = await fetch(`${BASE_URL}/ml/predict-disease`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'ML disease diagnosis failed');
+  }
+  return await res.json();
+}
+
+export async function predictYieldML(payload: {
+  crop_name: string;
+  district: string;
+  season: string;
+  farm_area_acres: number;
+}) {
+  const res = await fetch(`${BASE_URL}/ml/predict-yield`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'ML yield prediction failed');
+  }
+  return await res.json();
+}
+
+export async function getMLMetrics() {
+  const res = await fetch(`${BASE_URL}/ml/metrics`);
+  if (!res.ok) throw new Error('Failed to fetch ML evaluation metrics');
   return await res.json();
 }

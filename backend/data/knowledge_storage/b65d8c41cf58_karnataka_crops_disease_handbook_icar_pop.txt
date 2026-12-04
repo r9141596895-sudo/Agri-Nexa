@@ -1,0 +1,113 @@
+# ICAR & UAS KARNATAKA AGRICULTURAL CROPS INTEGRATED DISEASE MANAGEMENT HANDBOOK
+## ಅಧಿಕೃತ ಕೃಷಿ ಬೆಳೆಗಳ ರೋಗ ನಿಯಂತ್ರಣ ಹಾಗೂ ನಿರ್ವಹಣಾ ಕೈಪಿಡಿ (ಕೃಷಿ ವಿಜ್ಞಾನಗಳ ವಿಶ್ವವಿದ್ಯಾಲಯ ಬೆಂಗಳೂರು ಮತ್ತು ಧಾರವಾಡ)
+
+### 1. VEGETABLE CROPS (ತರಕಾರಿ ಬೆಳೆಗಳು)
+
+#### 1.1 Tomato (ಟೊಮೆಟೊ - Lycopersicon esculentum)
+- Early Blight (ಮುಂಚಿನ ಎಲೆ ಮಚ್ಚೆ ರೋಗ - Alternaria solani):
+  Symptoms: Concentric brown rings (target board pattern) on leaves. Fruits show dark sunken leathery rot.
+  ಲಕ್ಷಣಗಳು: ಎಲೆಗಳ ಮೇಲೆ ಗುಂಡಗಿನ ಕಂದು ಬಣ್ಣದ ವಲಯಾಕಾರದ ಕಲೆಗಳು. ಹಣ್ಣುಗಳ ತೊಟ್ಟಿನ ಬಳಿ ಕಪ್ಪು ಗುಳಿ ಬಿದ್ದ ಕಲೆಗಳು.
+  Management: Spray Mancozeb 75 WP @ 2.5 g/litre or Difenoconazole 25 EC @ 0.5 ml/litre.
+  ನಿಯಂತ್ರಣ: ಮ್ಯಾಂಕೋಜೆಬ್ 2.5 ಗ್ರಾಂ ಅಥವಾ ಡೈಫೆನೊಕೊನಜೋಲ್ 0.5 ಮಿ.ಲೀ ಪ್ರತಿ ಲೀಟರ್ ನೀರಿಗೆ ಬೆರೆಸಿ ಸಿಂಪಡಿಸಿ.
+- Tomato Leaf Curl Virus (ಎಲೆ ಮುದುರು ರೋಗ - ToLCV):
+  Symptoms: Upward curling, puckering, vein thickening, severe stunting transmitted by whiteflies.
+  ಲಕ್ಷಣಗಳು: ಎಲೆಗಳು ಮೇಲ್ಮುಖವಾಗಿ ಮುದುರಿಕೊಳ್ಳುವುದು, ಗಿಡದ ಬೆಳವಣಿಗೆ ಕುಂಠಿತವಾಗಿ ಹೂ ಉದುರುವುದು.
+  Management: Grow resistant hybrids Arka Rakshak, Arka Abhed. Install yellow sticky traps (20/acre). Spray Imidacloprid 17.8 SL @ 0.4 ml/litre or Diafenthiuron 50 WP @ 1.0 g/litre.
+- Bacterial Wilt (ಬ್ಯಾಕ್ಟೀರಿಯಾ ಸೊರಗು ರೋಗ - Ralstonia solanacearum):
+  Symptoms: Sudden wilting of green plant without leaf yellowing. White bacterial ooze in stem test.
+  ಲಕ್ಷಣಗಳು: ಎಲೆಗಳು ಹಳದಿಯಾಗದೆಯೇ ಒಮ್ಮೆಲೇ ಗಿಡ ಬಾಡಿ ಒಣಗುವುದು.
+  Management: Resistant varieties Arka Alok, Arka Abha. Drench soil with Copper Oxychloride 50 WP @ 3.0 g/litre + Streptocycline @ 0.1 g/litre.
+
+#### 1.2 Brinjal (ಬದನೆಕಾಯಿ - Solanum melongena)
+- Phomopsis Blight (ಫೋಮಾಪ್ಸಿಸ್ ಕಾಯಿ ಕೊಳೆ ರೋಗ - Phomopsis vexans):
+  Symptoms: Dark brown sunken spots on fruit turning it soft and rotten.
+  Management: Spray Mancozeb 75 WP @ 2.5 g/litre or Carbendazim 50 WP @ 1.0 g/litre.
+- Little Leaf (ಕಿರು ಎಲೆ ರೋಗ - Phytoplasma transmitted by leafhoppers):
+  Symptoms: Extremely tiny leaves, bushy appearance, sterile plants.
+  Management: Rogue out infected plants. Spray Dimethoate 30 EC @ 1.7 ml/litre to control leafhopper vector.
+
+#### 1.3 Chilli (ಮೆಣಸಿನಕಾಯಿ - Capsicum annuum)
+- Anthracnose / Fruit Rot / Dieback (ಕಾಯಿ ಕೊಳೆ ಮತ್ತು ತುದಿ ಸಾಯುವ ರೋಗ - Colletotrichum capsici):
+  Symptoms: Twigs dry from top downward. Circular sunken black lesions with concentric rings on ripe fruits.
+  ಲಕ್ಷಣಗಳು: ಕೊಂಬೆಗಳ ತುದಿ ಒಣಗುತ್ತಾ ಬರುವುದು ಮತ್ತು ಹಣ್ಣುಗಳ ಮೇಲೆ ಕಪ್ಪು ವೃತ್ತಾಕಾರದ ಗುಳಿ ಕಲೆಗಳು.
+  Management: Spray Azoxystrobin 23 SC @ 1.0 ml/litre or Tebuconazole 25.9 EC @ 1.0 ml/litre or Copper Oxychloride 50 WP @ 3.0 g/litre.
+- Murda Complex (ಮುರ್ಡಾ ರೋಗ - Thrips and Mites):
+  Management: For upward curling (thrips), spray Fipronil 5 SC @ 1.5 ml/litre. For downward curling (mites), spray Spiromesifen 22.9 SC @ 1.0 ml/litre.
+
+#### 1.4 Okra (ಬೆಂಡೆಕಾಯಿ - Abelmoschus esculentus)
+- Yellow Vein Mosaic Virus (ಹಳದಿ ನರ ನಂಜು ರೋಗ - YVMV):
+  Symptoms: Bright yellow veins on leaves, yellow deformed fruits.
+  Management: Grow resistant varieties Arka Anamika, Arka Nikita. Spray Acetamiprid 20 SP @ 0.3 g/litre for whitefly control.
+
+#### 1.5 Onion (ಈರುಳ್ಳಿ - Allium cepa)
+- Purple Blotch (ನೇರಳೆ ಮಚ್ಚೆ ರೋಗ - Alternaria porri):
+  Symptoms: Sunken whitish flecks turning purple with yellow halos. Leaves break at the lesion.
+  Management: Spray Mancozeb 75 WP @ 2.5 g/litre + sticker or Tebuconazole 25.9 EC @ 1.0 ml/litre.
+
+#### 1.6 Potato (ಆಲೂಗಡ್ಡೆ - Solanum tuberosum)
+- Late Blight (ಹಿಂಗಾರು ಅಂಗಮಾರಿ ರೋಗ - Phytophthora infestans):
+  Symptoms: Dark purplish water-soaked leaf lesions, white downy mold underneath, tuber rot.
+  Management: Spray Cymoxanil 8% + Mancozeb 64% WP @ 2.5 g/litre or Dimethomorph 50 WP @ 1.0 g/litre.
+
+---
+
+### 2. FIELD CROPS (ಕ್ಷೇತ್ರ ಬೆಳೆಗಳು)
+
+#### 2.1 Paddy (ಭತ್ತ - Oryza sativa)
+- Rice Blast (ಬ್ಲಾಸ್ಟ್ / ಬೆಂಕಿ ರೋಗ - Magnaporthe oryzae):
+  Symptoms: Spindle-shaped eye spots on leaves; neck blast breaks panicle neck causing chaffy grains.
+  ಲಕ್ಷಣಗಳು: ಎಲೆಗಳ ಮೇಲೆ ಕಣ್ಣಿನ ಆಕಾರದ ಕಲೆಗಳು ಮತ್ತು ತೆನೆಯ ಕುತ್ತಿಗೆ ಕಪ್ಪಾಗಿ ಮುರಿದು ಬೀಳುವುದು.
+  Management: Spray Tricyclazole 75 WP @ 0.6 g/litre or Isoprothiolane 40 EC @ 1.5 ml/litre. Avoid excess nitrogen.
+- Bacterial Leaf Blight (ಬ್ಯಾಕ್ಟೀರಿಯಾ ಎಲೆ ಕವಚ ರೋಗ - Xanthomonas oryzae):
+  Symptoms: Wavy yellow-white leaf lesions from tips downward.
+  Management: Drain field water. Spray Copper Oxychloride 50 WP @ 2.5 g/litre + Streptocycline @ 0.15 g/litre.
+
+#### 2.2 Maize (ಮೆಕ್ಕೆಜೋಳ - Zea mays)
+- Turcicum Leaf Blight (ಟರ್ಸಿಕಮ್ ಎಲೆ ಕರಕು ರೋಗ - Exserohilum turcicum):
+  Symptoms: Long elliptical straw-colored lesions giving a burnt foliage look.
+  Management: Grow resistant hybrids NAH-1137, Hema. Spray Azoxystrobin + Difenoconazole @ 1.0 ml/litre.
+
+#### 2.3 Cotton (ಹತ್ತಿ - Gossypium hirsutum)
+- Black Arm / Bacterial Blight (ಕಪ್ಪು ತೋಳು ರೋಗ - Xanthomonas citri pv. malvacearum):
+  Symptoms: Angular water-soaked leaf spots, black girdling lesions on branches (Black Arm).
+  Management: Spray Copper Oxychloride 50 WP @ 2.5 g/litre + Streptocycline @ 0.1 g/litre.
+
+#### 2.4 Groundnut (ಕಡಲೆಕಾಯಿ - Arachis hypogaea)
+- Tikka Disease (ತಿಕ್ಕಾ ಎಲೆ ಚುಕ್ಕೆ ರೋಗ - Cercospora arachidicola & Phaeoisariopsis personata):
+  Symptoms: Circular brown spots with yellow halo causing heavy defoliation.
+  Management: Spray Tebuconazole 25.9 EC @ 1.0 ml/litre or Mancozeb 75 WP @ 2.5 g/litre.
+
+#### 2.5 Chickpea (ಕಡಲೆ - Cicer arietinum)
+- Fusarium Wilt (ಸೊರಗು ರೋಗ - Fusarium oxysporum f. sp. ciceri):
+  Symptoms: Drooping and yellowing of foliage, vascular xylem browning.
+  Management: Seed treatment with Trichoderma viride @ 5 g/kg seed + Carbendazim @ 2 g/kg seed. Grow resistant variety JG-11.
+
+---
+
+### 3. FRUIT CROPS (ಹಣ್ಣಿನ ಬೆಳೆಗಳು)
+
+#### 3.1 Banana (ಬಾಳೆ - Musa spp.)
+- Panama Wilt (ಪನಾಮ ಸೊರಗು ರೋಗ - Fusarium oxysporum f. sp. cubense):
+  Symptoms: Skirt of dead yellow hanging leaves around pseudostem, base splitting.
+  Management: Disease-free tissue culture suckers. Drench with Carbendazim 50 WP @ 2.0 g/litre + Trichoderma viride.
+- Sigatoka Leaf Spot (ಸಿಗಟೋಕ ಎಲೆ ಚುಕ್ಕೆ ರೋಗ - Pseudocercospora musae):
+  Symptoms: Narrow yellow streaks enlarging into oval brown spots with grey centers.
+  Management: Spray Propiconazole 25 EC @ 1.0 ml/litre or Carbendazim @ 1.0 g/litre + mineral oil (10 ml/litre).
+
+#### 3.2 Mango (ಮಾವು - Mangifera indica)
+- Anthracnose (ಆಂಥ್ರಾಕ್ನೋಸ್ / ಹೂಗೊಂಚಲು ಕರಕು ರೋಗ - Colletotrichum gloeosporioides):
+  Symptoms: Black necrotic spots on blossoms and tender leaves. Tear-stain marks on fruit.
+  Management: Spray Carbendazim 50 WP @ 1.0 g/litre or Azoxystrobin 23 SC @ 1.0 ml/litre during bloom.
+- Powdery Mildew (ಬೂದಿ ರೋಗ - Oidium mangiferae):
+  Symptoms: White powdery bloom on panicles causing flower drop.
+  Management: Spray Wettable Sulphur 80 WP @ 3.0 g/litre or Hexaconazole 5 EC @ 1.0 ml/litre at panicle emergence.
+
+#### 3.3 Pomegranate (ದಾಳಿಂಬೆ - Punica granatum)
+- Bacterial Blight / Oily Spot (ತೆಲ್ಯಾ / ಎಣ್ಣೆ ಮಚ್ಚೆ ರೋಗ - Xanthomonas axonopodis pv. punicae):
+  Symptoms: Dark oily water-soaked spots on leaves. Characteristic 'Y' or 'L' shaped cracking on fruit surface.
+  Management: Disinfect secateurs with sodium hypochlorite. Spray Copper Hydroxide 53.8 DF @ 2.0 g/litre + Streptocycline @ 0.5 g/litre + 2-Bromo-2-nitropropane-1,3-diol @ 0.5 g/litre.
+
+#### 3.4 Citrus (ಲಿಂಬೆ - Citrus aurantifolia)
+- Citrus Canker (ಸಿಟ್ರಸ್ ಕ್ಯಾಂಕರ್ - Xanthomonas axonopodis pv. citri):
+  Symptoms: Raised corky eruptive rough crater-like spots on leaves, thorns, and fruit rind.
+  Management: Control leaf miner. Spray Copper Oxychloride 50 WP @ 3.0 g/litre + Streptocycline @ 0.1 g/litre.

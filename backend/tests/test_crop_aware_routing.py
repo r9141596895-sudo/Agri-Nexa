@@ -17,6 +17,7 @@ import os
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from backend.app.core.config import REPO_ROOT
 from backend.app.core.database import SessionLocal
 from backend.app.models.models import Base, FarmerProfile, User, KnowledgeDocumentSource, KnowledgeChunk
 from backend.app.services.ai_orchestrator import ai_orchestrator
@@ -165,7 +166,7 @@ def test_regression_test_7_ingestion_date_not_misrepresented_as_verification():
     When last_verified_date is omitted, verified_date must be None, not datetime.now().
     """
     # Create temporary text file
-    temp_path = "backend/data/knowledge_docs/test_unverified_sample.txt"
+    temp_path = str(REPO_ROOT / "backend" / "data" / "knowledge_docs" / "test_unverified_sample.txt")
     with open(temp_path, "w", encoding="utf-8") as f:
         f.write("# General Farming Notes\nFarming tips for local farmers without specific verification.")
 
@@ -224,7 +225,7 @@ def test_regression_test_10_incomplete_extraction_fails_safely():
     TEST 10:
     A failed or incomplete document extraction must not be reported as successful verification.
     """
-    temp_empty_path = "backend/data/knowledge_docs/test_empty_sample.txt"
+    temp_empty_path = str(REPO_ROOT / "backend" / "data" / "knowledge_docs" / "test_empty_sample.txt")
     with open(temp_empty_path, "w", encoding="utf-8") as f:
         f.write("   \n\n   ")
 

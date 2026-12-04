@@ -336,7 +336,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
           </div>
           <div>
             <h1 className="font-extrabold text-xl tracking-tight text-white flex items-center gap-2">
-              <span>Raita Mitra</span>
+              <span>{language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI' : 'AgriNexa AI'}</span>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#9ACD32]/10 text-[#9ACD32] border border-[#9ACD32]/30">
                 AI Powered
               </span>
@@ -555,8 +555,8 @@ export const LoginView: React.FC<LoginViewProps> = ({
             >
               <span>
                 {isLoading
-                  ? (language === 'kn' ? 'ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Entering Raita Mitra...')
-                  : (language === 'kn' ? 'ರೈತ ಮಿತ್ರ ಪ್ರವೇಶಿಸಿ' : 'Login to Raita Mitra')}
+                  ? (language === 'kn' ? 'ಪ್ರಕ್ರಿಯೆಗೊಳಿಸಲಾಗುತ್ತಿದೆ...' : 'Entering AgriNexa AI...')
+                  : (language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI ಗೆ ಪ್ರವೇಶಿಸಿ' : 'Login to AgriNexa AI')}
               </span>
               <ArrowRight className="w-4 h-4 text-[#0A0F0D]" />
             </button>
@@ -566,7 +566,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
       {/* Footer */}
       <footer className="w-full py-4 text-center text-xs text-stone-500 border-t border-[rgba(154,205,50,0.1)]">
-        <p>Raita Mitra • Co-Farmer AI Assistant • Powered by Zenze Agricultural Technology</p>
+        <p>{language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI' : 'AgriNexa AI'} • Co-Farmer AI Assistant • Powered by Zenze Agricultural Technology</p>
       </footer>
     </div>
   );

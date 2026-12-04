@@ -7,20 +7,21 @@ from backend.app.core.database import engine, Base, SessionLocal
 from backend.app.db.seed_data import seed_database
 from backend.app.api.v1.router import api_router
 from backend.app.services.groq_service import groq_service
+from backend.app.services.ml_service import ml_service
 
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("krishi_mitra.main")
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Initialize Database and Seed Authoritative Data
     logger.info("Initializing database tables...")
     Base.metadata.create_all(bind=engine)
 
-    logger.info("Checking and seeding agricultural records...")
+    logger.info("Checking and seeding agricultural records & RAG knowledge base...")
     db = SessionLocal()
     try:
         seed_database(db)
@@ -29,50 +30,48 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
 
+    logger.info("Loading pre-trained AI/ML models...")
+    ml_status = ml_service.load_models()
+    logger.info("ML Status: %s", ml_status)
+
     if groq_service.is_configured():
         logger.info("Groq API configured with model: %s", groq_service.model)
     else:
         logger.warning(
-            "GROQ_API_KEY is not configured in backend environment. "
-            "Running in rule-based RAG fallback mode. Configure GROQ_API_KEY to enable live AI reasoning."
+            "GROQ_API_KEY is not configured. Chat runs in verified RAG + ML mode. "
+            "Configure GROQ_API_KEY in .env for live Groq LLM responses."
         )
 
     yield
-    logger.info("Shutting down Krishi Mitra backend...")
+    logger.info("Shutting down AgriNexa AI backend...")
+
 
 app = FastAPI(
     title=settings.APP_NAME,
-    version="1.0.0",
-    description="Multilingual Voice-First AI Agricultural Assistant for Indian Farmers using Groq",
-    lifespan=lifespan
+    version="1.1.0",
+    description="Multilingual Voice-First AI Agricultural Assistant with Trained ML Models & ICAR RAG",
+    lifespan=lifespan,
 )
-
-# CORS setup
-origins = [
-    settings.FRONTEND_URL,
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:3000",
-]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all during development for mobile devices on LAN
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Include API v1 router
 app.include_router(api_router, prefix="/api")
+
 
 @app.get("/")
 def root():
     return {
         "app": settings.APP_NAME,
         "status": "online",
-        "description": "Multilingual AI Agricultural Assistant powered by Groq",
+        "description": "Multilingual AI Agricultural Assistant powered by Trained ML + ICAR RAG + Groq",
         "api_docs": "/docs",
         "groq_configured": groq_service.is_configured(),
-        "default_language": settings.DEFAULT_LANGUAGE
+        "ml_models": ml_service.get_status(),
+        "default_language": settings.DEFAULT_LANGUAGE,
     }

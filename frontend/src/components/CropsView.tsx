@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import {
   Sprout, Sparkles, CheckCircle, ShieldAlert, ExternalLink,
   Filter, MapPin, Compass, BarChart3, Database, Award,
-  Layers, FlaskConical, Globe, BookOpen, AlertCircle
+  Layers, FlaskConical, Globe, BookOpen, AlertCircle, Cpu, Stethoscope, TrendingUp, Loader2
 } from 'lucide-react';
 import { Language, CropSuitabilityItem } from '../types';
 import { translations } from '../i18n/translations';
+import { ResearchStage } from './ResearchStage';
 import {
   getCropRecommendations, getFarmerProfile,
-  getDistrictCropStatistics, getCropVarieties, getDistrictSoilProfile
+  getDistrictCropStatistics, getCropVarieties, getDistrictSoilProfile,
+  predictCropML, predictDiseaseML, predictYieldML, getMLMetrics
 } from '../services/api';
 import { KARNATAKA_DISTRICTS, matchKarnatakaDistrict } from '../utils/karnatakaGeo';
 
@@ -17,7 +19,7 @@ interface CropsViewProps {
   currentUser?: any;
 }
 
-type TabType = 'recommendations' | 'district_apy' | 'varieties' | 'soil_profile';
+type TabType = 'recommendations' | 'ml_lab' | 'district_apy' | 'varieties' | 'soil_profile';
 
 export const CropsView: React.FC<CropsViewProps> = ({ language, currentUser }) => {
   const t = translations[language];
@@ -36,6 +38,109 @@ export const CropsView: React.FC<CropsViewProps> = ({ language, currentUser }) =
   const [cultivars, setCultivars] = useState<any[]>([]);
   const [soilProfile, setSoilProfile] = useState<any | null>(null);
   const [isLoadingStructured, setIsLoadingStructured] = useState(false);
+
+  // Trained ML Predictors State
+  const [mlN, setMlN] = useState<number>(85);
+  const [mlP, setMlP] = useState<number>(42);
+  const [mlK, setMlK] = useState<number>(40);
+  const [mlTemp, setMlTemp] = useState<number>(25.5);
+  const [mlHum, setMlHum] = useState<number>(72.0);
+  const [mlPh, setMlPh] = useState<number>(6.6);
+  const [mlRain, setMlRain] = useState<number>(165.0);
+  const [mlCropResult, setMlCropResult] = useState<any | null>(null);
+  const [mlCropLoading, setMlCropLoading] = useState(false);
+  const [mlCropError, setMlCropError] = useState<string | null>(null);
+
+  const [diseaseCrop, setDiseaseCrop] = useState<string>('Tomato');
+  const [diseaseSymptoms, setDiseaseSymptoms] = useState<string>('Dark brown circular spots with concentric rings on lower leaves');
+  const [mlDiseaseResult, setMlDiseaseResult] = useState<any | null>(null);
+  const [mlDiseaseLoading, setMlDiseaseLoading] = useState(false);
+  const [mlDiseaseError, setMlDiseaseError] = useState<string | null>(null);
+
+  const [yieldCrop, setYieldCrop] = useState<string>('Finger Millet (Ragi)');
+  const [yieldArea, setYieldArea] = useState<number>(2.0);
+  const [mlYieldResult, setMlYieldResult] = useState<any | null>(null);
+  const [mlYieldLoading, setMlYieldLoading] = useState(false);
+  const [mlYieldError, setMlYieldError] = useState<string | null>(null);
+
+  const [mlMetrics, setMlMetrics] = useState<any | null>(null);
+
+  useEffect(() => {
+    getMLMetrics().then(setMlMetrics).catch((err) => console.warn('ML metrics unavailable:', err));
+  }, []);
+
+  const handlePredictCropML = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMlCropLoading(true);
+    setMlCropError(null);
+    try {
+      const res = await predictCropML({
+        nitrogen: mlN,
+        phosphorus: mlP,
+        potassium: mlK,
+        temperature: mlTemp,
+        humidity: mlHum,
+        ph: mlPh,
+        rainfall: mlRain,
+        top_k: 3,
+        language,
+      });
+      setMlCropResult(res);
+    } catch (err: any) {
+      setMlCropError(err?.message || 'Prediction failed');
+    } finally {
+      setMlCropLoading(false);
+    }
+  };
+
+  const handleAutofillSoil = () => {
+    if (soilProfile) {
+      const phMid = soilProfile.soil_ph_min && soilProfile.soil_ph_max
+        ? Number(((soilProfile.soil_ph_min + soilProfile.soil_ph_max) / 2).toFixed(1))
+        : 6.5;
+      setMlN(Math.min(140, Math.max(10, Math.round((soilProfile.available_nitrogen_kg_ha || 200) / 3))));
+      setMlP(Math.min(140, Math.max(10, Math.round((soilProfile.available_phosphorus_kg_ha || 30) * 1.4))));
+      setMlK(Math.min(200, Math.max(15, Math.round((soilProfile.available_potassium_kg_ha || 280) / 6))));
+      setMlPh(phMid);
+    }
+  };
+
+  const handlePredictDiseaseML = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMlDiseaseLoading(true);
+    setMlDiseaseError(null);
+    try {
+      const res = await predictDiseaseML({
+        symptoms: diseaseSymptoms,
+        crop: diseaseCrop || undefined,
+        language,
+      });
+      setMlDiseaseResult(res);
+    } catch (err: any) {
+      setMlDiseaseError(err?.message || 'Disease diagnosis failed');
+    } finally {
+      setMlDiseaseLoading(false);
+    }
+  };
+
+  const handlePredictYieldML = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMlYieldLoading(true);
+    setMlYieldError(null);
+    try {
+      const res = await predictYieldML({
+        crop_name: yieldCrop,
+        district: selectedDistrict,
+        season: selectedSeason,
+        farm_area_acres: yieldArea,
+      });
+      setMlYieldResult(res);
+    } catch (err: any) {
+      setMlYieldError(err?.message || 'Yield estimation failed');
+    } finally {
+      setMlYieldLoading(false);
+    }
+  };
 
   // Load district from profile if available
   useEffect(() => {
@@ -266,6 +371,18 @@ export const CropsView: React.FC<CropsViewProps> = ({ language, currentUser }) =
         </button>
 
         <button
+          onClick={() => setActiveTab('ml_lab')}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition shrink-0 ${
+            activeTab === 'ml_lab'
+              ? 'bg-krishi-700 text-white shadow-xs'
+              : 'bg-white text-stone-600 hover:bg-stone-50 border border-stone-200'
+          }`}
+        >
+          <Cpu className="w-4 h-4" />
+          <span>{language === 'kn' ? 'AI/ML ಮುನ್ಸೂಚನೆ (Predictor)' : 'AI/ML Crop & Disease Lab'}</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('district_apy')}
           className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl transition ${
             activeTab === 'district_apy'
@@ -375,6 +492,305 @@ export const CropsView: React.FC<CropsViewProps> = ({ language, currentUser }) =
             </>
           )}
         </>
+      )}
+
+      {/* TAB 1B: REAL TRAINED AI/ML PREDICTORS & METRICS */}
+      {activeTab === 'ml_lab' && (
+        <div className="space-y-6 text-stone-800">
+          <ResearchStage language={language} evaluationReady={Boolean(mlMetrics)} />
+
+          {/* 1. Soil & Climate Crop Recommendation Classifier */}
+          <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
+              <div>
+                <h3 className="font-bold text-base text-stone-900 flex items-center space-x-2">
+                  <Cpu className="w-5 h-5 text-krishi-700" />
+                  <span>
+                    {language === 'kn'
+                      ? 'ಮಣ್ಣು & ಹವಾಮಾನ ಆಧಾರಿತ ML ಬೆಳೆ ಮುನ್ಸೂಚನೆ (RandomForest)'
+                      : 'Trained ML Crop Suitability Predictor (RandomForest Classifier)'}
+                  </span>
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Trained on 2,200 soil-climate records (22 crops) • Test Accuracy:{' '}
+                  <strong>
+                    {mlMetrics?.crop_recommender?.test_accuracy
+                      ? `${(mlMetrics.crop_recommender.test_accuracy * 100).toFixed(2)}%`
+                      : 'Loading...'}
+                  </strong>
+                </p>
+              </div>
+              {soilProfile && (
+                <button
+                  type="button"
+                  onClick={handleAutofillSoil}
+                  className="text-xs bg-krishi-50 hover:bg-krishi-100 text-krishi-800 font-semibold px-3 py-1.5 rounded-xl border border-krishi-200 transition"
+                >
+                  Auto-Fill from {selectedDistrict} Soil Profile
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handlePredictCropML} className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-xs">
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Nitrogen (N)</label>
+                  <input type="number" step="1" min="0" max="300" value={mlN} onChange={(e) => setMlN(Number(e.target.value))} className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-lg font-mono" />
+                </div>
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Phosphorus (P)</label>
+                  <input type="number" step="1" min="0" max="300" value={mlP} onChange={(e) => setMlP(Number(e.target.value))} className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-lg font-mono" />
+                </div>
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Potassium (K)</label>
+                  <input type="number" step="1" min="0" max="350" value={mlK} onChange={(e) => setMlK(Number(e.target.value))} className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-lg font-mono" />
+                </div>
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Temp (°C)</label>
+                  <input type="number" step="0.1" min="-5" max="55" value={mlTemp} onChange={(e) => setMlTemp(Number(e.target.value))} className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-lg font-mono" />
+                </div>
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Humidity (%)</label>
+                  <input type="number" step="0.5" min="0" max="100" value={mlHum} onChange={(e) => setMlHum(Number(e.target.value))} className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-lg font-mono" />
+                </div>
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Soil pH</label>
+                  <input type="number" step="0.1" min="0" max="14" value={mlPh} onChange={(e) => setMlPh(Number(e.target.value))} className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-lg font-mono" />
+                </div>
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Rainfall (mm)</label>
+                  <input type="number" step="1" min="0" max="5000" value={mlRain} onChange={(e) => setMlRain(Number(e.target.value))} className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-lg font-mono" />
+                </div>
+              </div>
+
+              {mlCropError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl text-xs flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{mlCropError}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={mlCropLoading}
+                className="bg-krishi-700 hover:bg-krishi-800 disabled:opacity-50 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center space-x-2 transition"
+              >
+                {mlCropLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                <span>{mlCropLoading ? 'Running ML Inference...' : 'Predict Best Crops with ML'}</span>
+              </button>
+            </form>
+
+            {mlCropResult && (
+              <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-black text-emerald-900">
+                    Top ML Prediction: {mlCropResult.recommended_crop} ({mlCropResult.confidence_pct}% confidence)
+                  </span>
+                  <span className="text-[11px] bg-white px-2.5 py-1 rounded-full border border-emerald-300 text-emerald-800 font-semibold">
+                    Model: {mlCropResult.model_used}
+                  </span>
+                </div>
+                <p className="text-xs text-stone-700 leading-relaxed">{mlCropResult.explanation}</p>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {mlCropResult.top_candidates?.map((cand: any, i: number) => (
+                    <div key={i} className="bg-white p-3 rounded-xl border border-emerald-100 text-xs space-y-1.5">
+                      <div className="flex items-center justify-between font-bold text-stone-900">
+                        <span>#{i + 1} {cand.crop}</span>
+                        <span className="text-emerald-700">{cand.confidence_pct}%</span>
+                      </div>
+                      <ul className="list-disc pl-4 text-[11px] text-stone-600 space-y-0.5">
+                        {cand.nutrient_gap_advice?.map((adv: string, j: number) => (
+                          <li key={j}>{adv}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 2. Disease Classifier & Yield Estimator Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Disease Symptom Classifier */}
+            <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+              <div className="border-b border-stone-100 pb-3">
+                <h3 className="font-bold text-base text-stone-900 flex items-center space-x-2">
+                  <Stethoscope className="w-5 h-5 text-rose-600" />
+                  <span>ICAR Crop Disease Symptom Classifier</span>
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Word+Char TF-IDF + LogisticRegression (31 ICAR disease classes)
+                </p>
+              </div>
+
+              <form onSubmit={handlePredictDiseaseML} className="space-y-3 text-xs">
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Crop (Optional Hint)</label>
+                  <input
+                    type="text"
+                    value={diseaseCrop}
+                    onChange={(e) => setDiseaseCrop(e.target.value)}
+                    placeholder="e.g. Tomato, Paddy, Ragi, Pomegranate"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-stone-600 font-semibold mb-1">Observed Symptoms (English / ಕನ್ನಡ / हिन्दी)</label>
+                  <textarea
+                    rows={3}
+                    value={diseaseSymptoms}
+                    onChange={(e) => setDiseaseSymptoms(e.target.value)}
+                    placeholder="Describe leaf spots, wilting, curling, lesions..."
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg"
+                    required
+                  />
+                </div>
+                {mlDiseaseError && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-800 p-2.5 rounded-xl">{mlDiseaseError}</div>
+                )}
+                <button
+                  type="submit"
+                  disabled={mlDiseaseLoading}
+                  className="bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl flex items-center space-x-2 transition"
+                >
+                  {mlDiseaseLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Stethoscope className="w-4 h-4" />}
+                  <span>{mlDiseaseLoading ? 'Diagnosing...' : 'Diagnose Disease'}</span>
+                </button>
+              </form>
+
+              {mlDiseaseResult && (
+                <div className="bg-rose-50/60 border border-rose-200 rounded-xl p-4 space-y-2 text-xs">
+                  <div className="font-bold text-rose-900">
+                    {mlDiseaseResult.predicted_crop} — {mlDiseaseResult.predicted_disease} ({mlDiseaseResult.confidence_pct}%)
+                  </div>
+                  {mlDiseaseResult.top_matches?.[0]?.cultural_and_biological_control && (
+                    <p className="text-stone-700">
+                      <strong>Bio/IPM Control:</strong> {mlDiseaseResult.top_matches[0].cultural_and_biological_control}
+                    </p>
+                  )}
+                  {mlDiseaseResult.top_matches?.[0]?.chemical_management && (
+                    <p className="text-stone-700">
+                      <strong>ICAR Management:</strong> {mlDiseaseResult.top_matches[0].chemical_management}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* District Yield Estimator */}
+            <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+              <div className="border-b border-stone-100 pb-3">
+                <h3 className="font-bold text-base text-stone-900 flex items-center space-x-2">
+                  <TrendingUp className="w-5 h-5 text-amber-600" />
+                  <span>District Crop Yield Estimator (Regression)</span>
+                </h3>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Trained on DES/UPAg APY + NBSS&LUP Soil Profiles • Test R²:{' '}
+                  <strong>{mlMetrics?.yield_estimator?.test_r2 ?? 'Loading...'}</strong>
+                </p>
+              </div>
+
+              <form onSubmit={handlePredictYieldML} className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-stone-600 font-semibold mb-1">Crop</label>
+                    <select
+                      value={yieldCrop}
+                      onChange={(e) => setYieldCrop(e.target.value)}
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg"
+                    >
+                      <option value="Finger Millet (Ragi)">Finger Millet (Ragi)</option>
+                      <option value="Paddy (Rice)">Paddy (Rice)</option>
+                      <option value="Sugarcane">Sugarcane</option>
+                      <option value="Maize">Maize</option>
+                      <option value="Red Gram (Tur)">Red Gram (Tur)</option>
+                      <option value="Tomato">Tomato</option>
+                      <option value="Soybean">Soybean</option>
+                      <option value="Groundnut">Groundnut</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-stone-600 font-semibold mb-1">Farm Area (Acres)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0.1"
+                      value={yieldArea}
+                      onChange={(e) => setYieldArea(Number(e.target.value) || 1)}
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-lg font-mono"
+                    />
+                  </div>
+                </div>
+                {mlYieldError && (
+                  <div className="bg-rose-50 border border-rose-200 text-rose-800 p-2.5 rounded-xl">{mlYieldError}</div>
+                )}
+                <button
+                  type="submit"
+                  disabled={mlYieldLoading}
+                  className="bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold px-4 py-2 rounded-xl flex items-center space-x-2 transition"
+                >
+                  {mlYieldLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <TrendingUp className="w-4 h-4" />}
+                  <span>{mlYieldLoading ? 'Estimating...' : `Estimate Yield for ${selectedDistrict}`}</span>
+                </button>
+              </form>
+
+              {mlYieldResult && (
+                <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-2 text-xs">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="bg-white p-2 rounded-lg border border-amber-100">
+                      <span className="text-[10px] text-stone-400 block">Yield (kg/ha)</span>
+                      <span className="font-bold text-stone-900">{mlYieldResult.predicted_yield_kg_per_ha.toLocaleString()}</span>
+                    </div>
+                    <div className="bg-white p-2 rounded-lg border border-amber-100">
+                      <span className="text-[10px] text-stone-400 block">Quintals / Acre</span>
+                      <span className="font-bold text-stone-900">{mlYieldResult.predicted_yield_quintals_per_acre}</span>
+                    </div>
+                    <div className="bg-white p-2 rounded-lg border border-amber-100">
+                      <span className="text-[10px] text-stone-400 block">Total ({yieldArea} ac)</span>
+                      <span className="font-bold text-emerald-700">{mlYieldResult.estimated_total_quintals} Qnt</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-stone-600">
+                    Model: {mlYieldResult.model_used} • Soil pH used: {mlYieldResult.soil_context_used?.soil_ph_mid}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 3. Authentic Saved Model Evaluation Metrics */}
+          {mlMetrics && (
+            <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-3">
+              <h3 className="font-bold text-sm text-stone-900 flex items-center space-x-2">
+                <BarChart3 className="w-4 h-4 text-krishi-700" />
+                <span>Verified Model Evaluation Report (Held-Out Test Metrics)</span>
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200 space-y-1">
+                  <span className="font-bold text-stone-900 block">1. Crop Classifier ({mlMetrics.crop_recommender?.selected_model})</span>
+                  <div>Test Accuracy: <strong>{(mlMetrics.crop_recommender?.test_accuracy * 100).toFixed(2)}%</strong></div>
+                  <div>Macro F1-Score: <strong>{(mlMetrics.crop_recommender?.test_f1_macro * 100).toFixed(2)}%</strong></div>
+                  <div>Precision / Recall: <strong>{(mlMetrics.crop_recommender?.test_precision_macro * 100).toFixed(2)}% / {(mlMetrics.crop_recommender?.test_recall_macro * 100).toFixed(2)}%</strong></div>
+                  <div className="text-[11px] text-stone-500">Train: {mlMetrics.crop_recommender?.train_samples} | Test: {mlMetrics.crop_recommender?.test_samples}</div>
+                </div>
+                <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200 space-y-1">
+                  <span className="font-bold text-stone-900 block">2. Disease Classifier (TF-IDF + LogReg)</span>
+                  <div>Holdout Accuracy: <strong>{(mlMetrics.disease_classifier?.test_accuracy * 100).toFixed(2)}%</strong></div>
+                  <div>Top-3 Accuracy: <strong>{(mlMetrics.disease_classifier?.test_top3_accuracy * 100).toFixed(2)}%</strong></div>
+                  <div>Macro F1-Score: <strong>{(mlMetrics.disease_classifier?.test_f1_macro * 100).toFixed(2)}%</strong></div>
+                  <div className="text-[11px] text-stone-500">Classes: {mlMetrics.disease_classifier?.num_disease_classes} | Held-out clauses: {mlMetrics.disease_classifier?.test_clause_samples}</div>
+                </div>
+                <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200 space-y-1">
+                  <span className="font-bold text-stone-900 block">3. District Yield Regressor ({mlMetrics.yield_estimator?.selected_model})</span>
+                  <div>Test R²: <strong>{mlMetrics.yield_estimator?.test_r2}</strong></div>
+                  <div>Test MAE: <strong>{mlMetrics.yield_estimator?.test_mae_kg_per_ha} kg/ha</strong></div>
+                  <div className="text-[11px] text-stone-500">Train: {mlMetrics.yield_estimator?.train_samples} | Test: {mlMetrics.yield_estimator?.test_samples}</div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* TAB 2: DISTRICT APY STATISTICS */}

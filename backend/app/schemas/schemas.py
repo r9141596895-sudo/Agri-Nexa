@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import List, Optional, Dict, Any
 from datetime import datetime
+
 
 # --- Auth Schemas ---
 class UserCreate(BaseModel):
@@ -9,14 +10,40 @@ class UserCreate(BaseModel):
     full_name: Optional[str] = None
     preferred_language: str = "kn"
 
+
 class UserLogin(BaseModel):
     phone_or_email: str
     password: str
+
+
+class FarmerRegistration(BaseModel):
+    mobile_number: str = Field(..., min_length=5, max_length=100)
+    password: str = Field(..., min_length=4, max_length=128)
+    full_name: Optional[str] = None
+    preferred_language: str = "kn"
+    state: str = "Karnataka"
+    district: str = "Mandya"
+    taluk: Optional[str] = None
+    village: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    farm_name: Optional[str] = None
+    farm_size: float = 2.0
+    farm_size_unit: str = "Acres"
+    soil_type: Optional[str] = "Red Sandy Loam"
+    soil_ph: Optional[float] = None
+    irrigation_available: bool = True
+    irrigation_type: str = "Borewell Drip"
+    water_source: str = "Borewell"
+    current_crops: List[str] = Field(default_factory=list)
+    farming_season: str = "Kharif"
+
 
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: Dict[str, Any]
+
 
 class UserResponse(BaseModel):
     id: int
@@ -25,8 +52,10 @@ class UserResponse(BaseModel):
     preferred_language: str
     created_at: datetime
 
+
 # --- Farmer Profile Schemas ---
 class FarmerProfileBase(BaseModel):
+    full_name: Optional[str] = None
     farm_name: str = "My Farm"
     state: str = "Karnataka"
     district: str = "Mandya"
@@ -36,8 +65,8 @@ class FarmerProfileBase(BaseModel):
     longitude: Optional[float] = None
     farm_size: float = 2.0
     farm_size_unit: str = "Acres"
-    soil_type: str = "Red Sandy Loam"
-    soil_ph: Optional[float] = 6.8
+    soil_type: Optional[str] = "Red Sandy Loam"
+    soil_ph: Optional[float] = None
     nitrogen_level: Optional[str] = "Medium"
     phosphorus_level: Optional[str] = "Medium"
     potassium_level: Optional[str] = "High"
@@ -51,15 +80,20 @@ class FarmerProfileBase(BaseModel):
     farming_type: str = "Conventional"
     budget_range: str = "Medium"
 
+
 class FarmerProfileCreate(FarmerProfileBase):
     pass
 
+
 class FarmerProfileUpdate(BaseModel):
+    full_name: Optional[str] = None
     farm_name: Optional[str] = None
     state: Optional[str] = None
     district: Optional[str] = None
     taluk: Optional[str] = None
     village: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
     farm_size: Optional[float] = None
     farm_size_unit: Optional[str] = None
     soil_type: Optional[str] = None
@@ -77,14 +111,15 @@ class FarmerProfileUpdate(BaseModel):
     farming_type: Optional[str] = None
     budget_range: Optional[str] = None
 
+
 class FarmerProfileResponse(FarmerProfileBase):
     id: int
     user_id: int
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 # --- Chat & RAG Schemas ---
 class CitationItem(BaseModel):
@@ -94,11 +129,14 @@ class CitationItem(BaseModel):
     passage: Optional[str] = None
     last_verified: Optional[str] = None
 
+
 class ChatRequest(BaseModel):
     message: str
     conversation_id: Optional[str] = None
     language: Optional[str] = "kn"
     farm_profile_id: Optional[int] = None
+    allow_external_llm: bool = False
+
 
 class ChatResponse(BaseModel):
     conversation_id: str
@@ -109,6 +147,7 @@ class ChatResponse(BaseModel):
     warnings: List[str] = Field(default_factory=list)
     provider: str = "groq"
 
+
 # --- Crop Recommendation Schemas ---
 class CropSuitabilityItem(BaseModel):
     crop_id: int
@@ -116,7 +155,7 @@ class CropSuitabilityItem(BaseModel):
     crop_name_kn: str
     crop_name_hi: str
     category: str
-    suitability_score: int  # 0-100%
+    suitability_score: int
     is_high_value_alternative: bool
     suitability_explanation: str
     soil_match: str
@@ -128,11 +167,101 @@ class CropSuitabilityItem(BaseModel):
     major_risks: str
     citations: List[CitationItem] = Field(default_factory=list)
 
+
 class CropRecommendationResponse(BaseModel):
     primary_recommendations: List[CropSuitabilityItem]
     high_value_alternatives: List[CropSuitabilityItem]
     farmer_profile_summary: Dict[str, Any]
     disclaimer: str
+
+
+# --- ML Prediction Schemas ---
+class MLCropPredictRequest(BaseModel):
+    nitrogen: float = Field(..., ge=0, le=300, description="Nitrogen (kg/ha)")
+    phosphorus: float = Field(..., ge=0, le=300, description="Phosphorus (kg/ha)")
+    potassium: float = Field(..., ge=0, le=350, description="Potassium (kg/ha)")
+    temperature: float = Field(..., ge=-5, le=55, description="Temperature (°C)")
+    humidity: float = Field(..., ge=0, le=100, description="Relative Humidity (%)")
+    ph: float = Field(..., ge=0, le=14, description="Soil pH")
+    rainfall: float = Field(..., ge=0, le=5000, description="Seasonal Rainfall (mm)")
+    top_k: int = Field(default=3, ge=1, le=10)
+    language: str = Field(default="en")
+
+
+class MLCropCandidate(BaseModel):
+    crop: str
+    probability: float
+    confidence_pct: float
+    ideal_npk_ph: Optional[Dict[str, Any]] = None
+    nutrient_gap_advice: List[str] = Field(default_factory=list)
+
+
+class MLCropPredictResponse(BaseModel):
+    recommended_crop: str
+    confidence_pct: float
+    top_candidates: List[MLCropCandidate]
+    model_used: str
+    model_test_accuracy: Optional[float] = None
+    explanation: str
+    input_summary: Dict[str, float]
+
+
+class MLDiseasePredictRequest(BaseModel):
+    symptoms: str = Field(..., min_length=4, max_length=2000)
+    crop: Optional[str] = None
+    language: str = Field(default="en")
+
+    @field_validator("symptoms")
+    @classmethod
+    def symptoms_not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Symptoms description cannot be empty.")
+        return v.strip()
+
+
+class MLDiseaseCandidate(BaseModel):
+    crop: str
+    disease_name: str
+    disease_name_kn: Optional[str] = None
+    confidence_pct: float
+    category: Optional[str] = None
+    causal_organism: Optional[str] = None
+    symptoms: Optional[str] = None
+    cultural_and_biological_control: Optional[str] = None
+    chemical_management: Optional[str] = None
+    source_institution: Optional[str] = None
+    source_url: Optional[str] = None
+
+
+class MLDiseasePredictResponse(BaseModel):
+    detected_crop_hint: Optional[str] = None
+    predicted_disease: str
+    predicted_crop: str
+    confidence_pct: float
+    top_matches: List[MLDiseaseCandidate]
+    model_used: str
+    model_test_accuracy: Optional[float] = None
+    advisory_summary: str
+
+
+class MLYieldPredictRequest(BaseModel):
+    crop_name: str = Field(..., min_length=2, max_length=120)
+    district: str = Field(default="Mandya", min_length=2, max_length=100)
+    season: str = Field(default="Kharif", min_length=2, max_length=50)
+    farm_area_acres: float = Field(default=1.0, gt=0, le=5000)
+
+
+class MLYieldPredictResponse(BaseModel):
+    crop_name: str
+    district: str
+    season: str
+    predicted_yield_kg_per_ha: float
+    predicted_yield_quintals_per_acre: float
+    estimated_total_quintals: float
+    model_used: str
+    model_test_r2: Optional[float] = None
+    soil_context_used: Dict[str, Any]
+
 
 # --- Profitability Calculator Schemas ---
 class CostBreakdown(BaseModel):
@@ -148,8 +277,9 @@ class CostBreakdown(BaseModel):
     transportation: float = 0.0
     storage_and_market_cess: float = 0.0
 
+
 class ScenarioResult(BaseModel):
-    scenario: str  # "Conservative (Low)", "Expected (Modal)", "Optimistic (High)"
+    scenario: str
     yield_amount: float
     yield_unit: str
     price_per_unit: float
@@ -157,6 +287,7 @@ class ScenarioResult(BaseModel):
     total_costs: float
     net_return: float
     roi_percentage: float
+
 
 class ProfitabilityInput(BaseModel):
     crop_name: str
@@ -166,6 +297,7 @@ class ProfitabilityInput(BaseModel):
     yield_unit: str = "Quintals"
     farm_gate_price_per_unit: float
     costs: CostBreakdown
+
 
 class ProfitabilityResponse(BaseModel):
     crop_name: str
@@ -182,13 +314,15 @@ class ProfitabilityResponse(BaseModel):
     cost_breakdown_percentages: Dict[str, float]
     disclaimer: str
 
+
 # --- Scheme Eligibility Schemas ---
 class ConditionEvaluation(BaseModel):
     rule_code: str
     description: str
     field_name: str
-    status: str  # SATISFIED, NOT_SATISFIED, UNKNOWN, NOT_APPLICABLE
+    status: str
     explanation: str
+
 
 class SchemeEligibilityResult(BaseModel):
     scheme_id: int
@@ -196,7 +330,7 @@ class SchemeEligibilityResult(BaseModel):
     scheme_name: str
     scheme_name_kn: str
     administering_authority: str
-    overall_status: str  # POTENTIALLY_ELIGIBLE, POTENTIALLY_INELIGIBLE, MORE_INFO_REQUIRED
+    overall_status: str
     status_explanation: str
     conditions: List[ConditionEvaluation]
     required_documents: List[str]
@@ -205,9 +339,11 @@ class SchemeEligibilityResult(BaseModel):
     official_url: Optional[str]
     last_verified_date: str
 
+
 class SchemeAssessmentResponse(BaseModel):
     schemes: List[SchemeEligibilityResult]
     disclaimer: str
+
 
 # --- Market Schemas ---
 class MarketObservationItem(BaseModel):
@@ -226,8 +362,8 @@ class MarketObservationItem(BaseModel):
     source: str
     retrieved_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 # --- Calendar & Task Schemas ---
 class CropTaskResponse(BaseModel):
@@ -240,8 +376,8 @@ class CropTaskResponse(BaseModel):
     status: str
     rationale: Optional[str]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 class CropPlanCreate(BaseModel):
     crop_id: int
@@ -249,6 +385,7 @@ class CropPlanCreate(BaseModel):
     total_area: float = 1.0
     area_unit: str = "Acres"
     notes: Optional[str] = None
+
 
 class CropPlanResponse(BaseModel):
     id: int
@@ -259,8 +396,8 @@ class CropPlanResponse(BaseModel):
     status: str
     tasks: List[CropTaskResponse] = Field(default_factory=list)
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 # --- Document OCR Schemas ---
 class DocumentUploadResponse(BaseModel):
@@ -273,5 +410,4 @@ class DocumentUploadResponse(BaseModel):
     plain_explanation: Optional[str]
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

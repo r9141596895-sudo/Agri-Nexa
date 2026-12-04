@@ -1,0 +1,42 @@
+# UNIVERSITY OF AGRICULTURAL SCIENCES, BANGALORE (UASB)
+## PACKAGE OF PRACTICES FOR RAINFED AND IRRIGATED FINGER MILLET (RAGI - ELEUSINE CORACANA)
+
+### 1. Agro-Climatic Suitability and Soil Requirements
+Finger millet (Ragi) is the principal food crop in southern Karnataka, particularly suited to Old Mysore region districts including Mandya, Tumakuru, Kolar, Chikkaballapura, Ramanagara, Hassan, and Bengaluru Rural.
+Optimal soils are red sandy loam and light red clay loam soils with pH between 6.0 and 7.5. Good surface drainage is mandatory; waterlogged black clays are unsuitable.
+
+### 2. High-Yielding Recommended Varieties
+- Rainfed conditions: GPU-28 (115-120 days duration, tolerant to blast), ML-365 (110 days duration, drought tolerant, high grain and straw yield), MR-1, MR-6.
+- Irrigated conditions: GPU-48 (100-105 days), GPU-28, KMR-301.
+
+### 3. Land Preparation and Organic Manure
+Plough the field twice with mouldboard plough followed by 2 harrowing passes to achieve fine tilth. Incorporate 7.5 to 10 tonnes of well-decomposed Farm Yard Manure (FYM) or compost per hectare (3 to 4 tonnes per acre) at least 3 weeks prior to sowing.
+
+### 4. Sowing Time and Seed Rate
+- Rainfed Kharif: Second fortnight of July to second week of August.
+- Seed Rate for direct sowing: 10 kg per hectare (4 kg per acre).
+- Seed Rate for transplanting: 5 kg per hectare (2 kg per acre).
+- Spacing: 30 cm between rows and 10 to 12 cm between plants within rows.
+
+### 5. Scientific Fertilizer Schedule (NPK)
+- Rainfed Finger Millet:
+  * Recommended dose: 50 kg Nitrogen (N), 40 kg Phosphorus (P2O5), and 25 kg Potassium (K2O) per hectare.
+  * Basal application at sowing: 50% Nitrogen (25 kg N) along with 100% Phosphorus (40 kg P2O5) and 100% Potassium (25 kg K2O).
+  * Top dressing: Remaining 50% Nitrogen (25 kg N) at 30 to 35 days after sowing following intercultivation and weeding.
+- Irrigated Finger Millet:
+  * Recommended dose: 100 kg Nitrogen (N), 50 kg Phosphorus (P2O5), and 50 kg Potassium (K2O) per hectare.
+  * Basal application: 50 kg N + 50 kg P2O5 + 50 kg K2O.
+  * Top dressing: 25 kg N at 30 days after transplanting, and remaining 25 kg N at 50 days (flowering stage).
+
+### 6. Weed Management and Intercultivation
+Run a blade harrow or tined cultivator twice at 20 and 35 days after sowing. This conserves moisture and creates a soil mulch. Hand weeding in the intra-row space at 25 days keeps the crop weed-free.
+
+### 7. Integrated Pest and Disease Management (IPM)
+- Blast Disease (Pyricularia grisea): The most destructive fungal disease affecting leaves, necks, and fingers. Spray Tricyclazole 75 WP at 0.6 g/litre or Mancozeb at 2 g/litre water when initial leaf lesions appear.
+- Earhead Caterpillar and Stem Borer: Use pheromone traps (5 per acre). If severe, spray Chlorantraniliprole 18.5 SC at 0.3 ml/litre or apply Neem Seed Kernel Extract (NSKE 5%) at early panicle emergence.
+
+### 8. Harvesting and Expected Yield
+Harvest when earheads turn yellowish brown and seeds achieve dark brown color.
+- Expected rainfed grain yield: 25 to 32 quintals per hectare (10 to 13 quintals per acre).
+- Expected rainfed straw yield: 50 to 60 quintals per hectare.
+- Expected irrigated grain yield: 40 to 50 quintals per hectare.

@@ -1,5 +1,5 @@
 """
-Comprehensive 50-Question Evaluation Suite for Krishi Mitra Agricultural RAG.
+Comprehensive 50-Question Evaluation Suite for AgriNexa AI Agricultural RAG.
 Covers:
 - Vegetables: Tomato, Brinjal, Chilli, Capsicum, Okra, Onion, Cabbage, Cauliflower, Potato, Cucumber, Bitter Gourd, Bottle Gourd, Pumpkin, Beans, Leafy Vegetables
 - Field Crops: Ragi, Red Gram, Paddy, Maize, Soybean, Cotton, Groundnut, Chickpea, Green Gram, Black Gram, Sorghum

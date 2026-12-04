@@ -1,6 +1,6 @@
 export const translations = {
   kn: {
-    appName: "ರೈತ ಮಿತ್ರ",
+    appName: "ಅಗ್ರಿನೆಕ್ಸಾ AI",
     tagline: "Co-Farmer AI Assistant",
     nav: {
       chat: "AI ಸಹಾಯಕ",
@@ -14,7 +14,7 @@ export const translations = {
       services: "ಕೃಷಿ ಕೇಂದ್ರಗಳು",
     },
     chat: {
-      title: "ರೈತ ಮಿತ್ರ • Co-Farmer AI Assistant",
+      title: "ಅಗ್ರಿನೆಕ್ಸಾ AI • Co-Farmer AI Assistant",
       placeholder: "ಕೃಷಿ, ರೋಗ, ಗೊಬ್ಬರ ಅಥವಾ ಯೋಜನೆ ಬಗ್ಗೆ ಕೇಳಿ...",
       send: "ಕಳುಹಿಸಿ",
       listening: "ಆಲಿಸುತ್ತಿದೆ... ಮಾತನಾಡಿ",
@@ -158,7 +158,7 @@ export const translations = {
     }
   },
   en: {
-    appName: "Raita Mitra",
+    appName: "AgriNexa AI",
     tagline: "Co-Farmer AI Assistant",
     nav: {
       chat: "AI Assistant",
@@ -172,7 +172,7 @@ export const translations = {
       services: "Nearby Centers",
     },
     chat: {
-      title: "Raita Mitra Co-Farmer AI Assistant",
+      title: "AgriNexa AI Co-Farmer AI Assistant",
       placeholder: "Ask about crops, diseases, fertilizers, or government schemes...",
       send: "Send",
       listening: "Listening... speak now",
@@ -316,7 +316,7 @@ export const translations = {
     }
   },
   hi: {
-    appName: "रैता मित्र",
+    appName: "AgriNexa AI",
     tagline: "Co-Farmer AI Assistant",
     nav: {
       chat: "AI सहायक",
@@ -330,7 +330,7 @@ export const translations = {
       services: "कृषि केंद्र",
     },
     chat: {
-      title: "रैता मित्र • Co-Farmer AI Assistant",
+      title: "AgriNexa AI • Co-Farmer AI Assistant",
       placeholder: "फसल, रोग, खाद या सरकारी योजनाओं के बारे में पूछें...",
       send: "भेजें",
       listening: "सुन रहे हैं... बोलिए",

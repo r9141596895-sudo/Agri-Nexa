@@ -534,8 +534,10 @@ class AgriculturalQAService:
         # Try to find variety in query
         all_varieties = db.query(CropVarietyInfo).all()
         matched_variety = None
+        q_lower = query.lower()
         for v in all_varieties:
-            if v.variety_name.lower() in query.lower():
+            base_name = v.variety_name.split("(")[0].strip().lower()
+            if v.variety_name.lower() in q_lower or (len(base_name) >= 3 and base_name in q_lower):
                 matched_variety = v
                 break
 

@@ -4,17 +4,32 @@ __pycache__/
 *$py.class
 *.so
 .Python
-backend/venv/pyvenv.cfg
+.pytest_cache/
+backend/.venv/
+backend/venv/
 venv/
 ENV/
 env/
 
-# Database
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+
+# Database & runtime state
 *.db
 *.sqlite3
+.logs/
+.pids/
+uploads/
+backend/uploads/
+backend/data/knowledge_storage/*_tmp*
+backend/data/knowledge_storage/*test_*sample*
 
-# Environment
-.env.local
+# Environment & secrets
+.env
+.env.*
+!.env.example
 
 # IDE & OS
 .vscode/

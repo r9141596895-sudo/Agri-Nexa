@@ -72,8 +72,48 @@ export interface WeatherData {
   forecast?: WeatherForecastItem[];
   agricultural_advisory?: string;
   source?: string;
+  current_source?: string;
+  forecast_source?: string | null;
+  forecast_period_start?: string | null;
+  forecast_period_end?: string | null;
+  source_kind?: string;
+  is_live?: boolean;
+  freshness?: string;
+  observation_time?: string;
   updated_at: string;
   message?: string;
+}
+
+export interface NasaPowerObservation {
+  date: string;
+  temperature_mean_c: number;
+  temperature_max_c?: number | null;
+  temperature_min_c?: number | null;
+  precipitation_mm?: number | null;
+  humidity_pct?: number | null;
+  wind_speed_kmh?: number | null;
+}
+
+export interface NasaPowerWeatherData {
+  available: boolean;
+  location_name: string;
+  latitude: number;
+  longitude: number;
+  source: string;
+  source_url?: string;
+  community?: string;
+  parameters?: string[];
+  source_kind: 'near_real_time_daily_observations';
+  is_forecast: false;
+  observation_start?: string | null;
+  observation_end?: string | null;
+  observed_through?: string | null;
+  data_lag_days?: number | null;
+  requested_days: number;
+  observations: NasaPowerObservation[];
+  wind_unit_conversion?: string;
+  note: string;
+  updated_at: string;
 }
 
 export interface CropSuitabilityItem {

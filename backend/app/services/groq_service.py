@@ -8,7 +8,7 @@ logger = logging.getLogger("krishi_mitra.groq")
 
 class GroqService:
     """
-    Dedicated Groq LLM integration service for Krishi Mitra.
+    Dedicated Groq LLM integration service for AgriNexa AI.
     Provides structured, robust, and safe communication with Groq API.
     """
 
@@ -32,7 +32,7 @@ class GroqService:
                 self._client = None
         else:
             logger.warning(
-                "WARNING: GROQ_API_KEY is not configured. Krishi Mitra will operate in rule-based and fallback mode. "
+                "WARNING: GROQ_API_KEY is not configured. AgriNexa AI will operate in rule-based and fallback mode. "
                 "Set GROQ_API_KEY in .env to enable full AI conversational intelligence."
             )
 

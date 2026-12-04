@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from backend.app.models.models import Crop, CropPlan, CropTask
@@ -126,7 +126,7 @@ class CalendarService:
             return None
         task.status = status
         if status == "COMPLETED":
-            task.completed_at = datetime.utcnow()
+            task.completed_at = datetime.now(timezone.utc)
         db.commit()
         db.refresh(task)
         return task

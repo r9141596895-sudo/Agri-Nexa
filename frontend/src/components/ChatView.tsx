@@ -99,6 +99,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   // Auto-speak responses immediately after user input
   const [autoSpeak, setAutoSpeak] = useState<boolean>(true);
+  // Explicit privacy opt-in for external Groq Cloud LLM sharing (defaults to local RAG only)
+  const [allowExternalLlm, setAllowExternalLlm] = useState<boolean>(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -120,9 +122,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
   useEffect(() => {
     if (messages.length === 0) {
       const welcomeText = {
-        kn: "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ರೈತ ಮಿತ್ರ (Raita Mitra) Co-Farmer AI Assistant. ನೀವು ಪಠ್ಯ ಅಥವಾ ಧ್ವನಿ ಮೂಲಕ ಯಾವುದೇ ಕೃಷಿ ಪ್ರಶ್ನೆ ಕೇಳಿದಾಗ, ಅಧಿಕೃತ ಕೃಷಿ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ನಿಖರ ಉತ್ತರವನ್ನು ನೀಡುತ್ತೇನೆ.",
-        en: "Namaskara! I am Raita Mitra, your Co-Farmer AI Assistant. Ask any agricultural question via text or voice, and I will answer with verified agronomic guidance.",
-        hi: "नमस्ते! मैं आपका रैता मित्र (Raita Mitra) Co-Farmer AI Assistant हूँ। आप टेक्स्ट या वॉयस में कोई भी कृषि प्रश्न पूछें, मैं प्रमाणित जानकारी के साथ उत्तर दूंगा।",
+        kn: "ನಮಸ್ಕಾರ! ನಾನು ಅಗ್ರಿನೆಕ್ಸಾ AI, ನಿಮ್ಮ ಕೃಷಿ ಸಹಾಯಕ. ನೀವು ಪಠ್ಯ ಅಥವಾ ಧ್ವನಿ ಮೂಲಕ ಯಾವುದೇ ಕೃಷಿ ಪ್ರಶ್ನೆ ಕೇಳಿದಾಗ, ಅಧಿಕೃತ ಕೃಷಿ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ಉತ್ತರವನ್ನು ನೀಡುತ್ತೇನೆ.",
+        en: "Namaskara! I am AgriNexa AI, your Co-Farmer AI Assistant. Ask an agricultural question via text or voice for guidance grounded in verified sources.",
+        hi: "नमस्ते! मैं AgriNexa AI, आपका कृषि सहायक हूँ। आप टेक्स्ट या वॉयस में कृषि प्रश्न पूछें; मैं सत्यापित स्रोतों पर आधारित मार्गदर्शन दूँगा।",
       };
 
       const initMsg: ChatMessage = {
@@ -299,7 +301,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
     }
 
     try {
-      const response = await sendChatMessage(textToSend, conversationId, language);
+      const response = await sendChatMessage(
+        textToSend,
+        conversationId,
+        language,
+        undefined,
+        groqConfigured && allowExternalLlm
+      );
       setConversationId(response.conversation_id);
 
       const assistantMessage: ChatMessage = {
@@ -357,7 +365,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
           <div>
             <h2 className="font-extrabold text-sm text-white flex items-center space-x-2">
-              <span>Raita Mitra Communication</span>
+              <span>{language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI ಸಂವಹನ' : 'AgriNexa AI Communication'}</span>
               <span className="text-[10px] bg-[#9ACD32]/15 px-2 py-0.5 rounded-full text-[#9ACD32] border border-[#9ACD32]/30 font-bold">
                 Groq LLM + RAG
               </span>
@@ -416,7 +424,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         {isAssistant ? (
                           <>
                             <Sparkles className="w-3.5 h-3.5 mr-1 text-[#9ACD32]" />
-                            <span className="text-[#9ACD32]">Raita Mitra Co-Farmer AI Assistant</span>
+                            <span className="text-[#9ACD32]">{language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI ಕೃಷಿ ಸಹಾಯಕ' : 'AgriNexa AI Co-Farmer AI Assistant'}</span>
                           </>
                         ) : (
                           <>
@@ -595,7 +603,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#9ACD32] flex items-center">
                   <Sparkles className="w-3.5 h-3.5 mr-1 text-[#9ACD32]" />
-                  {language === 'kn' ? 'ರೈತ ಮಿತ್ರ ಉತ್ತರ' : 'Assistant Response'}
+                  {language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI ಉತ್ತರ' : 'Assistant Response'}
                 </span>
 
                 <button
@@ -647,8 +655,24 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <span>{language === 'kn' ? 'ಹೊಸ ಸಂಭಾಷಣೆ (New Chat)' : 'New Chat'}</span>
           </button>
 
-          {/* Right Group: Auto Speak Toggle & Mode Switchers */}
-          <div className="flex items-center space-x-2">
+          {/* Right Group: External AI Opt-In, Auto Speak Toggle & Mode Switchers */}
+          <div className="flex items-center flex-wrap gap-2">
+            {groqConfigured && (
+              <button
+                type="button"
+                onClick={() => setAllowExternalLlm(!allowExternalLlm)}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition border ${
+                  allowExternalLlm
+                    ? 'bg-sky-500/15 text-sky-300 border-sky-400/40'
+                    : 'bg-[#141A17] text-stone-300 border-white/10 hover:text-white'
+                }`}
+                title="Opt in to send your query and farm summary to Groq Cloud AI; off keeps processing on local ICAR/UAS RAG."
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{allowExternalLlm ? 'Cloud AI: ON' : 'Local RAG Only'}</span>
+              </button>
+            )}
+
             {/* Auto Speak Toggle */}
             <button
               type="button"
