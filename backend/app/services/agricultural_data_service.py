@@ -46,17 +46,26 @@ class AgriculturalDataService:
             with open(crop_stats_path, "r", encoding="utf-8") as f:
                 stats_list = json.load(f)
 
+            existing_stats = set(
+                db.query(
+                    DistrictCropStatistic.state,
+                    DistrictCropStatistic.district,
+                    DistrictCropStatistic.crop_name,
+                    DistrictCropStatistic.season,
+                    DistrictCropStatistic.reporting_year,
+                ).all()
+            )
             count = 0
             for item in stats_list:
-                existing = db.query(DistrictCropStatistic).filter(
-                    DistrictCropStatistic.state == item["state"],
-                    DistrictCropStatistic.district == item["district"],
-                    DistrictCropStatistic.crop_name == item["crop_name"],
-                    DistrictCropStatistic.season == item.get("season", "Kharif"),
-                    DistrictCropStatistic.reporting_year == item["reporting_year"]
-                ).first()
-
-                if not existing:
+                key = (
+                    item["state"],
+                    item["district"],
+                    item["crop_name"],
+                    item.get("season", "Kharif"),
+                    item["reporting_year"],
+                )
+                if key not in existing_stats:
+                    existing_stats.add(key)
                     record = DistrictCropStatistic(
                         state=item["state"],
                         district=item["district"],
@@ -100,14 +109,14 @@ class AgriculturalDataService:
             with open(varieties_path, "r", encoding="utf-8") as f:
                 var_list = json.load(f)
 
+            existing_varieties = set(
+                db.query(CropVarietyInfo.crop_name, CropVarietyInfo.variety_name).all()
+            )
             count = 0
             for item in var_list:
-                existing = db.query(CropVarietyInfo).filter(
-                    CropVarietyInfo.crop_name == item["crop_name"],
-                    CropVarietyInfo.variety_name == item["variety_name"]
-                ).first()
-
-                if not existing:
+                v_key = (item["crop_name"], item["variety_name"])
+                if v_key not in existing_varieties:
+                    existing_varieties.add(v_key)
                     record = CropVarietyInfo(
                         crop_name=item["crop_name"],
                         crop_name_kn=item.get("crop_name_kn"),
@@ -159,14 +168,14 @@ class AgriculturalDataService:
             with open(soil_path, "r", encoding="utf-8") as f:
                 soil_list = json.load(f)
 
+            existing_soils = set(
+                db.query(DistrictSoilProfile.state, DistrictSoilProfile.district).all()
+            )
             count = 0
             for item in soil_list:
-                existing = db.query(DistrictSoilProfile).filter(
-                    DistrictSoilProfile.state == item["state"],
-                    DistrictSoilProfile.district == item["district"]
-                ).first()
-
-                if not existing:
+                s_key = (item["state"], item["district"])
+                if s_key not in existing_soils:
+                    existing_soils.add(s_key)
                     record = DistrictSoilProfile(
                         state=item["state"],
                         district=item["district"],
@@ -225,13 +234,13 @@ class AgriculturalDataService:
             with open(boundary_path, "r", encoding="utf-8") as f:
                 b_list = json.load(f)
 
+            existing_bounds = {
+                r[0] for r in db.query(DistrictBoundaryMapping.canonical_district_name).all()
+            }
             count = 0
             for item in b_list:
-                existing = db.query(DistrictBoundaryMapping).filter(
-                    DistrictBoundaryMapping.canonical_district_name == item["canonical_district_name"]
-                ).first()
-
-                if not existing:
+                if item["canonical_district_name"] not in existing_bounds:
+                    existing_bounds.add(item["canonical_district_name"])
                     record = DistrictBoundaryMapping(
                         state_name=item["state_name"],
                         canonical_district_name=item["canonical_district_name"],

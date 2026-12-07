@@ -148,7 +148,7 @@ echo "$BACKEND_PID" > "$BACKEND_PID_FILE"
 
 echo "[WAIT] Waiting for backend health check & ML model loading..."
 BACKEND_READY=0
-for i in $(seq 1 45); do
+for i in $(seq 1 120); do
   if ! is_pid_running "$BACKEND_PID"; then
     echo "[ERROR] Backend process exited unexpectedly! Last log lines:"
     tail -n 30 "$BACKEND_LOG" || true
@@ -164,7 +164,7 @@ for i in $(seq 1 45); do
 done
 
 if [ "$BACKEND_READY" -ne 1 ]; then
-  echo "[ERROR] Backend did not become ready within 45 seconds. Check $BACKEND_LOG:"
+  echo "[ERROR] Backend did not become ready within 120 seconds. Check $BACKEND_LOG:"
   tail -n 30 "$BACKEND_LOG" || true
   "$PROJECT_DIR/STOP.command" --quiet >/dev/null 2>&1 || true
   read -r -p "Press Enter to exit..."

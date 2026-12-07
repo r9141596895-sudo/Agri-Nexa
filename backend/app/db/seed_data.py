@@ -86,9 +86,11 @@ def seed_database(db: Session):
         dict(name_en="Pomegranate", name_kn="ದಾಳಿಂಬೆ", name_hi="अनार", category="High-Value Horticulture", ideal_soil_types=["Red Sandy Loam", "Light Black"], min_ph=6.5, max_ph=8.2, water_requirement_level="Low", irrigation_needed=True, duration_days_min=170, duration_days_max=190, suitable_seasons=["All", "Kharif", "Rabi"], suitable_districts=["Vijayapura", "Bagalkot", "Koppal", "Chitradurga"], cost_per_acre_min=65000.0, cost_per_acre_max=95000.0, yield_per_acre_min=50.0, yield_per_acre_max=80.0, yield_unit="Quintals/Acre", avg_market_price=8500.0, is_high_value_alternative=True, major_risks_en="Bacterial blight (Telya) and wilt.", major_risks_kn="ತೆಲ್ಯ (ಎಣ್ಣೆ ಚುಕ್ಕೆ) ರೋಗ ಮತ್ತು ಸೊರಗು ರೋಗ."),
         dict(name_en="Grapes", name_kn="ದ್ರಾಕ್ಷಿ", name_hi="अंगूर", category="High-Value Horticulture", ideal_soil_types=["Red Loam", "Medium Black"], min_ph=6.5, max_ph=8.0, water_requirement_level="Medium", irrigation_needed=True, duration_days_min=150, duration_days_max=180, suitable_seasons=["All", "Rabi"], suitable_districts=["Vijayapura", "Bagalkot", "Bengaluru Rural", "Chikkaballapura"], cost_per_acre_min=90000.0, cost_per_acre_max=140000.0, yield_per_acre_min=80.0, yield_per_acre_max=120.0, yield_unit="Quintals/Acre", avg_market_price=5500.0, is_high_value_alternative=True, major_risks_en="Downy mildew and powdery mildew.", major_risks_kn="ಡೌನಿ ಮಿಲ್ಡ್ಯೂ ಮತ್ತು ಬೂದಿ ರೋಗ."),
     ]
+    existing_crops = {row[0] for row in db.query(Crop.name_en).all()}
     for c_kwargs in crops_catalog:
-        if not db.query(Crop).filter(Crop.name_en == c_kwargs["name_en"]).first():
+        if c_kwargs["name_en"] not in existing_crops:
             db.add(Crop(**c_kwargs))
+            existing_crops.add(c_kwargs["name_en"])
     db.commit()
 
     # 3. Seed Legacy Knowledge Documents (for unit compatibility)
@@ -272,10 +274,10 @@ def seed_database(db: Session):
         },
     ]
 
+    existing_schemes = {row[0] for row in db.query(GovernmentScheme.scheme_code).all()}
     for item in schemes_spec:
         sc = item["scheme"]
-        existing_scheme = db.query(GovernmentScheme).filter(GovernmentScheme.scheme_code == sc["scheme_code"]).first()
-        if not existing_scheme:
+        if sc["scheme_code"] not in existing_schemes:
             existing_scheme = GovernmentScheme(**sc)
             db.add(existing_scheme)
             db.commit()
@@ -283,6 +285,7 @@ def seed_database(db: Session):
             for r in item["rules"]:
                 db.add(SchemeEligibilityRule(scheme_id=existing_scheme.id, **r))
             db.commit()
+            existing_schemes.add(sc["scheme_code"])
 
     # 5. Seed Market Observations
     if db.query(MarketObservation).count() == 0:

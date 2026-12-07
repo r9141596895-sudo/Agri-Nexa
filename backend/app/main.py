@@ -53,9 +53,36 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+def build_cors_origins(
+    app_env: str,
+    cors_origins_raw: str | None,
+    frontend_url: str,
+) -> list[str]:
+    is_prod = (app_env or "").strip().lower() == "production"
+    candidates: list[str] = []
+    if cors_origins_raw and cors_origins_raw.strip():
+        candidates.extend(cors_origins_raw.split(","))
+    else:
+        candidates.append("https://agri-nexa-mu.vercel.app")
+        if not is_prod:
+            candidates.extend(["http://localhost:5173", "http://127.0.0.1:5173"])
+
+    if frontend_url:
+        cleaned_fe = frontend_url.strip().rstrip("/")
+        if not (is_prod and ("localhost" in cleaned_fe or "127.0.0.1" in cleaned_fe)):
+            candidates.append(cleaned_fe)
+
+    origins: list[str] = []
+    for origin in candidates:
+        cleaned = origin.strip().rstrip("/")
+        if cleaned and cleaned not in origins:
+            origins.append(cleaned)
+    return origins
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=build_cors_origins(settings.APP_ENV, settings.CORS_ORIGINS, settings.FRONTEND_URL),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

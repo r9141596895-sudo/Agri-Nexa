@@ -8,7 +8,19 @@ import {
 } from '../types';
 import { cacheData, getCachedData } from '../offline/indexedDB';
 
-const BASE_URL = '/api/v1';
+const API_ORIGIN = (
+  import.meta.env.VITE_BACKEND_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+
+const BASE_URL = API_ORIGIN
+  ? API_ORIGIN.endsWith('/api/v1')
+    ? API_ORIGIN
+    : `${API_ORIGIN}/api/v1`
+  : '/api/v1';
 
 export function getAuthHeaders(): Record<string, string> {
   const token = localStorage.getItem('krishi_mitra_token');
@@ -37,6 +49,11 @@ export async function farmerLoginOrRegister(data: Record<string, any>) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
+    if (res.status === 404 && !err.detail) {
+      throw new Error(
+        'Backend API not reachable (404). Deploy the FastAPI backend and set VITE_BACKEND_URL in Vercel.'
+      );
+    }
     throw new Error(err.detail || 'Login failed. Please check mobile number or password.');
   }
   const result = await res.json();

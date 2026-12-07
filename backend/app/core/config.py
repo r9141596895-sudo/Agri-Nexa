@@ -28,9 +28,10 @@ class Settings(BaseSettings):
     UPLOADS_PATH: str = Field(default=str(REPO_ROOT / "uploads"))
     MAX_UPLOAD_BYTES: int = Field(default=10 * 1024 * 1024)
 
-    # URLs
+    # URLs & CORS
     FRONTEND_URL: str = "http://localhost:5173"
     BACKEND_URL: str = "http://localhost:8000"
+    CORS_ORIGINS: Optional[str] = Field(default=None)
 
     # Database
     DATABASE_URL: str = Field(default=f"sqlite:///{REPO_ROOT / 'krishi_mitra.db'}")

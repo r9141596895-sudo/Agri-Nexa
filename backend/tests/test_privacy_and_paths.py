@@ -138,3 +138,29 @@ def test_document_upload_opt_in_size_limit_and_isolated_delete():
     assert owner_del.status_code == 200
     assert owner_del.json()["deleted"] is True
     assert not saved_disk_path.exists()
+
+
+def test_cors_allows_vercel_and_blocks_unknown_origin():
+    allowed = client.options(
+        "/api/v1/auth/farmer-login",
+        headers={
+            "Origin": "https://agri-nexa-mu.vercel.app",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert allowed.status_code == 200
+    assert allowed.headers.get("access-control-allow-origin") == "https://agri-nexa-mu.vercel.app"
+
+    blocked = client.options(
+        "/api/v1/auth/farmer-login",
+        headers={
+            "Origin": "https://untrusted.example.com",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert blocked.headers.get("access-control-allow-origin") is None
+
+    from backend.app.main import build_cors_origins
+
+    prod_origins = build_cors_origins("production", None, "http://localhost:5173")
+    assert prod_origins == ["https://agri-nexa-mu.vercel.app"]
