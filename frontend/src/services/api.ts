@@ -327,6 +327,132 @@ export async function downloadReport(payload: Record<string, any>, format: 'pdf'
   document.body.removeChild(a);
 }
 
+function mapWmoCondition(code: number, language: string): string {
+  if (code === 0) {
+    return language === 'kn' ? 'ಸ್ಪಷ್ಟ ಆಕಾಶ (Clear Sky)' : language === 'hi' ? 'साफ आसमान' : 'Clear Sky';
+  }
+  if (code === 1 || code === 2) {
+    return language === 'kn' ? 'ಭಾಗಶಃ ಮೋಡ (Partly Cloudy)' : language === 'hi' ? 'आंशिक बादल' : 'Partly Cloudy';
+  }
+  if (code === 3) {
+    return language === 'kn' ? 'ಮೋಡ ಕವಿದ ವಾತಾವರಣ (Overcast)' : language === 'hi' ? 'घने बादल' : 'Overcast';
+  }
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+    return language === 'kn' ? 'ಮಳೆ ಸಾಧ್ಯತೆ (Rain Showers)' : language === 'hi' ? 'बारिश की संभावना' : 'Rain Showers';
+  }
+  if (code >= 95) {
+    return language === 'kn' ? 'ಗುಡುಗು ಸಹಿತ ಮಳೆ (Thunderstorm)' : language === 'hi' ? 'आंधी-तूफान' : 'Thunderstorm';
+  }
+  return language === 'kn' ? 'ಸಾಧಾರಣ ಹವಾಮಾನ (Mild Weather)' : language === 'hi' ? 'सामान्य मौसम' : 'Mild Weather';
+}
+
+function buildAgrometAdvisory(temp: number, rainProb: number, language: string): string {
+  if (rainProb >= 60) {
+    if (language === 'kn') {
+      return 'ಮುಂದಿನ 24 ಗಂಟೆಗಳಲ್ಲಿ ಮಳೆ ಸಾಧ್ಯತೆ ಹೆಚ್ಚು: ಕೀಟನಾಶಕ ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ ಮತ್ತು ಹೊಲದಲ್ಲಿ ನೀರು ನಿಲ್ಲದಂತೆ ಬಸಿಗಾಲುವೆ ಸ್ವಚ್ಛಗೊಳಿಸಿ.';
+    }
+    if (language === 'hi') {
+      return 'बारिश की अधिक संभावना है: छिड़काव टालें और खेत में जल निकासी की व्यवस्था करें।';
+    }
+    return 'High rain probability: postpone foliar sprays and clear field drainage channels to prevent waterlogging.';
+  }
+  if (temp >= 34) {
+    if (language === 'kn') {
+      return 'ಹೆಚ್ಚಿನ ತಾಪಮಾನ: ಆವಿಯಾಗುವಿಕೆ ತಪ್ಪಿಸಲು ಸಂಜೆ ವೇಳೆ ನೀರಾವರಿ ನೀಡಿ ಮತ್ತು ಮಲ್ಚಿಂಗ್ (ಹೊದಿಕೆ) ಬಳಸಿ.';
+    }
+    if (language === 'hi') {
+      return 'उच्च तापमान: वाष्पीकरण कम करने के लिए शाम के समय सिंचाई करें।';
+    }
+    return 'High daytime temperature: irrigate during evening hours and use crop residue mulching to conserve soil moisture.';
+  }
+  if (language === 'kn') {
+    return 'ಕೃಷಿ ಚಟುವಟಿಕೆಗಳಿಗೆ ಅನುಕೂಲಕರ ಹವಾಮಾನ: ಅಂತರ-ಬೇಸಾಯ, ಕಳೆ ನಿಯಂತ್ರಣ ಮತ್ತು ಸಮತೋಲಿತ ಪೋಷಕಾಂಶ ನೀಡಿಕೆಗೆ ಉತ್ತಮ ಸಮಯ.';
+  }
+  if (language === 'hi') {
+    return 'कृषि कार्यों के लिए अनुकूल मौसम: निराई-गुड़ाई और संतुलित उर्वरक प्रबंधन के लिए उपयुक्त समय।';
+  }
+  return 'Favorable weather conditions for field inter-cultivation, weeding, and balanced nutrient application.';
+}
+
+async function fetchDirectOpenMeteoWeather(
+  latitude: number,
+  longitude: number,
+  locationName: string,
+  language: string
+): Promise<WeatherData | null> {
+  try {
+    const omParams = new URLSearchParams({
+      latitude: latitude.toString(),
+      longitude: longitude.toString(),
+      current: 'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,precipitation',
+      daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code',
+      forecast_days: '4',
+      timezone: 'auto',
+    });
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${omParams.toString()}`);
+    if (!res.ok) return null;
+    const om = await res.json();
+    const current = om?.current;
+    const daily = om?.daily;
+    if (!current || typeof current.temperature_2m !== 'number') return null;
+
+    const temp = Number(current.temperature_2m);
+    const humidity = Number(current.relative_humidity_2m);
+    const wind = Number(current.wind_speed_10m);
+    const code = Number(current.weather_code);
+    const rainValues: Array<number | null> = Array.isArray(daily?.precipitation_probability_max)
+      ? daily.precipitation_probability_max
+      : [];
+    const todayRain = typeof rainValues[0] === 'number' ? rainValues[0] : undefined;
+    const dates: string[] = Array.isArray(daily?.time) ? daily.time : [];
+    const tmaxs: Array<number | null> = Array.isArray(daily?.temperature_2m_max) ? daily.temperature_2m_max : [];
+    const tmins: Array<number | null> = Array.isArray(daily?.temperature_2m_min) ? daily.temperature_2m_min : [];
+    const wcodes: Array<number | null> = Array.isArray(daily?.weather_code) ? daily.weather_code : [];
+
+    const forecast = [];
+    for (let i = 1; i < Math.min(4, dates.length); i++) {
+      const wcode = typeof wcodes[i] === 'number' ? Number(wcodes[i]) : undefined;
+      forecast.push({
+        date: dates[i],
+        temp_max: typeof tmaxs[i] === 'number' ? Number(tmaxs[i]) : null,
+        temp_min: typeof tmins[i] === 'number' ? Number(tmins[i]) : null,
+        rain_probability: typeof rainValues[i] === 'number' ? Number(rainValues[i]) : null,
+        condition: wcode !== undefined ? mapWmoCondition(wcode, language) : 'Unknown',
+        weather_code: wcode,
+      });
+    }
+
+    return {
+      available: true,
+      location_name: locationName,
+      latitude,
+      longitude,
+      temperature_celsius: temp,
+      humidity_pct: humidity,
+      condition: mapWmoCondition(code, language),
+      weather_code: code,
+      wind_speed_kmh: Math.round(wind * 10) / 10,
+      precipitation_mm: typeof current.precipitation === 'number' ? current.precipitation : undefined,
+      rainfall_probability: todayRain,
+      forecast,
+      agricultural_advisory:
+        todayRain !== undefined ? buildAgrometAdvisory(temp, Math.round(todayRain), language) : undefined,
+      source: 'Open-Meteo Forecast API',
+      current_source: 'Open-Meteo Current Conditions',
+      forecast_source: forecast.length ? 'Open-Meteo Daily Forecast' : null,
+      forecast_period_start: forecast[0]?.date ?? null,
+      forecast_period_end: forecast[forecast.length - 1]?.date ?? null,
+      source_kind: 'forecast',
+      is_live: true,
+      freshness: 'live',
+      observation_time: typeof current.time === 'string' ? current.time : undefined,
+      updated_at: new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getWeatherData(
   district?: string,
   latitude?: number,
@@ -345,6 +471,9 @@ export async function getWeatherData(
     : `district_${(district || 'default').trim().toLowerCase().replace(/\s+/g, '_')}`;
   const cacheKey = `latest_weather_v2_${locationKey}_${language}`;
   let unavailableMessage: string | undefined;
+  let resolvedLat = typeof latitude === 'number' && Number.isFinite(latitude) ? latitude : undefined;
+  let resolvedLon = typeof longitude === 'number' && Number.isFinite(longitude) ? longitude : undefined;
+  let resolvedLocation = district || 'Farm Location';
   try {
     const params = new URLSearchParams();
     if (district) params.append('district', district);
@@ -363,12 +492,34 @@ export async function getWeatherData(
         await cacheData(cacheKey, data);
         return data;
       }
+      if (typeof data?.latitude === 'number' && Number.isFinite(data.latitude)) {
+        resolvedLat = data.latitude;
+      }
+      if (typeof data?.longitude === 'number' && Number.isFinite(data.longitude)) {
+        resolvedLon = data.longitude;
+      }
+      if (typeof data?.location_name === 'string' && data.location_name.trim()) {
+        resolvedLocation = data.location_name.trim();
+      }
       unavailableMessage = data?.message;
     } else {
       unavailableMessage = `Weather request failed (${res.status}).`;
     }
   } catch (e) {
-    console.warn('Weather request failed; checking for a recent saved report.', e);
+    console.warn('Weather request failed; checking direct/cached fallback.', e);
+  }
+
+  if (resolvedLat !== undefined && resolvedLon !== undefined) {
+    const directData = await fetchDirectOpenMeteoWeather(
+      resolvedLat,
+      resolvedLon,
+      resolvedLocation,
+      language
+    );
+    if (directData) {
+      await cacheData(cacheKey, directData);
+      return directData;
+    }
   }
 
   const cached = await getCachedData(cacheKey);

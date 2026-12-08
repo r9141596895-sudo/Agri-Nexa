@@ -1,7 +1,8 @@
 import logging
 import math
+import time
 from datetime import datetime, timezone, timedelta
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Tuple
 import httpx
 from backend.app.core.config import settings
 
@@ -85,6 +86,11 @@ class WeatherService:
     Forecast service plus a separate NASA POWER near-real-time daily observations feed.
     """
 
+    _CACHE_TTL_SECONDS = 600
+
+    def __init__(self) -> None:
+        self._forecast_cache: Dict[Tuple[float, float, str], Tuple[float, Dict[str, Any]]] = {}
+
     def get_weather_forecast(
         self,
         district: Optional[str] = "Mandya",
@@ -107,6 +113,11 @@ class WeatherService:
                 location_name,
                 self._unavailable_message("invalid_coordinates", language),
             )
+
+        cache_key = (round(lat, 3), round(lon, 3), language)
+        cached_entry = self._forecast_cache.get(cache_key)
+        if cached_entry and (time.monotonic() - cached_entry[0]) < self._CACHE_TTL_SECONDS:
+            return dict(cached_entry[1])
 
         # Open-Meteo provides both current conditions and a forecast without synthesizing values.
         try:
@@ -156,7 +167,7 @@ class WeatherService:
                 })
 
             observed_at = self._open_meteo_observation_time(om)
-            return {
+            result = {
                 "available": True,
                 "configured": True,
                 "location_name": location_name,
@@ -187,6 +198,8 @@ class WeatherService:
                 "observation_time": observed_at,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
+            self._forecast_cache[cache_key] = (time.monotonic(), result)
+            return dict(result)
         except Exception:
             logger.warning("Open-Meteo forecast request failed.")
 
