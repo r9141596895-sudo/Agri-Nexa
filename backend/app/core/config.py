@@ -1,9 +1,15 @@
+import os
 from pathlib import Path
 from typing import List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, field_validator
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+if (BACKEND_DIR.parent / "backend").is_dir() and BACKEND_DIR.name == "backend":
+    REPO_ROOT = BACKEND_DIR.parent
+else:
+    REPO_ROOT = BACKEND_DIR
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
 
 
 class Settings(BaseSettings):
@@ -23,9 +29,9 @@ class Settings(BaseSettings):
     EMBEDDING_PROVIDER: str = Field(default="local")
     EMBEDDING_MODEL_NAME: str = Field(default="BAAI/bge-small-en-v1.5")
     EMBEDDING_DIMENSION: int = 384
-    KNOWLEDGE_STORAGE_PATH: str = Field(default=str(REPO_ROOT / "backend" / "data" / "knowledge_storage"))
-    ML_ARTIFACTS_PATH: str = Field(default=str(REPO_ROOT / "backend" / "ml" / "artifacts"))
-    UPLOADS_PATH: str = Field(default=str(REPO_ROOT / "uploads"))
+    KNOWLEDGE_STORAGE_PATH: str = Field(default=str(BACKEND_DIR / "data" / "knowledge_storage"))
+    ML_ARTIFACTS_PATH: str = Field(default=str(BACKEND_DIR / "ml" / "artifacts"))
+    UPLOADS_PATH: str = Field(default="/tmp/uploads" if IS_VERCEL else str(REPO_ROOT / "uploads"))
     MAX_UPLOAD_BYTES: int = Field(default=10 * 1024 * 1024)
 
     # URLs & CORS
@@ -53,6 +59,8 @@ class Settings(BaseSettings):
     def _resolve_repo_relative_path(cls, value: str) -> str:
         path = Path(value)
         if not path.is_absolute():
+            if REPO_ROOT == BACKEND_DIR and value.startswith("backend/"):
+                return str((BACKEND_DIR / value.removeprefix("backend/")).resolve())
             return str((REPO_ROOT / path).resolve())
         return str(path)
 

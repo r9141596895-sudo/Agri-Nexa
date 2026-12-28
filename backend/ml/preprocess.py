@@ -69,9 +69,12 @@ def load_and_clean_crop_recommendation_data() -> Tuple[pd.DataFrame, Dict[str, A
     invalid_removed = int((~valid_mask).sum())
     df = df[valid_mask].reset_index(drop=True)
 
-    # Save cleaned copy for reproducibility
+    # Save cleaned copy for reproducibility (skip silently on read-only serverless FS)
     cleaned_path = os.path.join(ML_DATA_DIR, "cleaned_crop_recommendation.csv")
-    df.to_csv(cleaned_path, index=False)
+    try:
+        df.to_csv(cleaned_path, index=False)
+    except OSError:
+        pass
 
     report = {
         "dataset": "crop_recommendation.csv",

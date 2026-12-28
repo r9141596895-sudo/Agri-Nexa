@@ -40,7 +40,12 @@ class DocumentIngestionService:
 
     def __init__(self):
         self.storage_dir = os.path.abspath(settings.KNOWLEDGE_STORAGE_PATH)
-        os.makedirs(self.storage_dir, exist_ok=True)
+        if not os.path.isdir(self.storage_dir):
+            try:
+                os.makedirs(self.storage_dir, exist_ok=True)
+            except OSError:
+                self.storage_dir = "/tmp/knowledge_storage"
+                os.makedirs(self.storage_dir, exist_ok=True)
 
     def _extract_text_from_pdf(self, filepath: str) -> List[Dict[str, Any]]:
         pages_content = []
@@ -300,7 +305,15 @@ class DocumentIngestionService:
 
         destination_path = os.path.join(self.storage_dir, f"{file_hash[:12]}_{safe_filename}")
         if os.path.abspath(source_path) != os.path.abspath(destination_path):
-            shutil.copy2(source_path, destination_path)
+            try:
+                os.makedirs(self.storage_dir, exist_ok=True)
+                shutil.copy2(source_path, destination_path)
+            except OSError:
+                tmp_storage = "/tmp/knowledge_storage"
+                os.makedirs(tmp_storage, exist_ok=True)
+                destination_path = os.path.join(tmp_storage, f"{file_hash[:12]}_{safe_filename}")
+                if os.path.abspath(source_path) != os.path.abspath(destination_path):
+                    shutil.copy2(source_path, destination_path)
 
         doc_title = title or safe_filename.replace(f".{ext}", "").replace("_", " ").title()
         # Preserve None when verification date is omitted (never misrepresent ingestion date as verification date)

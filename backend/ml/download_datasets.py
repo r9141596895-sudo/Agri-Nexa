@@ -25,7 +25,10 @@ PUBLIC_DATASETS = {
 
 
 def download_if_missing(force: bool = False) -> None:
-    os.makedirs(ML_DATA_DIR, exist_ok=True)
+    try:
+        os.makedirs(ML_DATA_DIR, exist_ok=True)
+    except OSError:
+        pass
     for filename, meta in PUBLIC_DATASETS.items():
         target = os.path.join(ML_DATA_DIR, filename)
         if os.path.exists(target) and not force:

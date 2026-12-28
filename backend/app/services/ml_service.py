@@ -33,48 +33,55 @@ class MLInferenceService:
 
     def load_models(self) -> Dict[str, Any]:
         """Loads all pre-trained .joblib models and evaluation metrics from disk."""
-        crop_path = os.path.join(self.artifacts_dir, "crop_recommender.joblib")
-        disease_path = os.path.join(self.artifacts_dir, "disease_classifier.joblib")
-        yield_path = os.path.join(self.artifacts_dir, "yield_estimator.joblib")
-        report_path = os.path.join(self.artifacts_dir, "evaluation_report.json")
 
-        # Load evaluation report independently so metrics remain readable even if joblib artifacts need rebuilding
-        if os.path.exists(report_path):
+        def _load_from_dir(target_dir: str) -> bool:
+            c_path = os.path.join(target_dir, "crop_recommender.joblib")
+            d_path = os.path.join(target_dir, "disease_classifier.joblib")
+            y_path = os.path.join(target_dir, "yield_estimator.joblib")
+            r_path = os.path.join(target_dir, "evaluation_report.json")
+            if os.path.exists(r_path):
+                try:
+                    with open(r_path, "r", encoding="utf-8") as f:
+                        self.evaluation_report = json.load(f)
+                except Exception as report_err:
+                    logger.warning("Failed to read evaluation_report.json at %s: %s", r_path, report_err)
             try:
-                with open(report_path, "r", encoding="utf-8") as f:
-                    self.evaluation_report = json.load(f)
-            except Exception as report_err:
-                logger.warning("Failed to read evaluation_report.json: %s", report_err)
-
-        def _try_load_joblibs() -> bool:
-            try:
-                if os.path.exists(crop_path) and os.path.exists(disease_path) and os.path.exists(yield_path):
-                    self.crop_artifact = joblib.load(crop_path)
-                    self.disease_artifact = joblib.load(disease_path)
-                    self.yield_artifact = joblib.load(yield_path)
+                if os.path.exists(c_path) and os.path.exists(d_path) and os.path.exists(y_path):
+                    self.crop_artifact = joblib.load(c_path)
+                    self.disease_artifact = joblib.load(d_path)
+                    self.yield_artifact = joblib.load(y_path)
                     return bool(self.crop_artifact and self.disease_artifact and self.yield_artifact)
             except Exception as load_err:
-                logger.warning("Failed to unpickle ML artifacts (%s); will rebuild for current environment.", load_err)
+                logger.warning("Failed to unpickle ML artifacts at %s (%s); will rebuild for current environment.", target_dir, load_err)
                 self.crop_artifact = None
                 self.disease_artifact = None
                 self.yield_artifact = None
             return False
 
-        # Train once automatically if artifacts are missing or incompatible with runtime scikit-learn/numpy
-        if not _try_load_joblibs():
-            logger.warning("Rebuilding ML artifacts at %s...", self.artifacts_dir)
+        # Try configured artifacts_dir first, then /tmp/ml_artifacts if previously rebuilt on read-only FS
+        if _load_from_dir(self.artifacts_dir) or _load_from_dir("/tmp/ml_artifacts"):
+            self.loaded = True
+        else:
+            target_dir = self.artifacts_dir
             try:
-                from backend.ml.train_models import main as train_all
-                train_all()
-                self.loaded = _try_load_joblibs()
-                if os.path.exists(report_path):
-                    with open(report_path, "r", encoding="utf-8") as f:
-                        self.evaluation_report = json.load(f)
+                os.makedirs(target_dir, exist_ok=True)
+                probe = os.path.join(target_dir, ".write_test")
+                with open(probe, "w", encoding="utf-8") as pf:
+                    pf.write("ok")
+                os.remove(probe)
+            except OSError:
+                target_dir = "/tmp/ml_artifacts"
+                os.makedirs(target_dir, exist_ok=True)
+
+            logger.warning("Rebuilding ML artifacts at %s...", target_dir)
+            try:
+                import backend.ml.train_models as train_models_mod
+                train_models_mod.ARTIFACTS_DIR = target_dir
+                train_models_mod.main()
+                self.loaded = _load_from_dir(target_dir)
             except Exception as rebuild_err:
                 logger.exception("Failed to rebuild ML artifacts: %s", str(rebuild_err))
                 self.loaded = False
-        else:
-            self.loaded = True
 
         logger.info("ML models loaded successfully (loaded=%s)", self.loaded)
         return self.get_status()

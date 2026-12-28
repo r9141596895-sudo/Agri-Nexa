@@ -1,0 +1,36 @@
+# Local virtualenvs & caches
+.venv/
+venv/
+ENV/
+env/
+backend/.venv/
+backend/venv/
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local SQLite DB, runtime logs, uploads, scratch
+*.db
+*.sqlite3
+uploads/
+backend/uploads/
+temp_media/
+.logs/
+.pids/
+.env
+.env.*
+!.env.example
+agents/
+scratch/
+
+# Temporary test artifacts in knowledge_storage
+backend/data/knowledge_storage/*_tmp*
+backend/data/knowledge_storage/*test_*sample*
+
+# Heavy documentation PDFs not needed for runtime deploy
+Project_Research_Paper.pdf
+docs/*.pdf
