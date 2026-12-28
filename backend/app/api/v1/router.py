@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 import shutil
 from pathlib import Path
@@ -13,7 +14,7 @@ from backend.app.core.security import verify_password, hash_password, create_acc
 from backend.app.models.models import (
     User, FarmerProfile, Crop, CropGuide, CropPlan,
     GovernmentScheme, UploadedDocument, Conversation, ConversationMessage,
-    KnowledgeChunk
+    KnowledgeChunk, ProduceLot
 )
 from backend.app.schemas.schemas import (
     UserCreate, UserLogin, FarmerRegistration, Token,
@@ -23,6 +24,9 @@ from backend.app.schemas.schemas import (
     ProfitabilityInput, ProfitabilityResponse,
     SchemeAssessmentResponse,
     MarketObservationItem,
+    CommodityQualityStandardResponse,
+    ProduceLotCreate, ProduceLotUpdate,
+    ProduceLotPrivateResponse, PublicProduceLotResponse,
     CropPlanCreate, CropPlanResponse,
     DocumentUploadResponse,
     MLCropPredictRequest, MLCropPredictResponse,
@@ -42,6 +46,7 @@ from backend.app.services.weather_service import weather_service
 from backend.app.services.groq_service import groq_service
 from backend.app.services.agricultural_data_service import agricultural_data_service
 from backend.app.services.ml_service import ml_service
+from backend.app.services import produce_quality_service
 
 api_router = APIRouter(prefix="/v1")
 
@@ -71,6 +76,27 @@ def get_current_user_optional(
     return db.query(User).filter(User.phone_or_email == "farmer@krishi.in").first()
 
 
+def get_current_user_required(
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+) -> User:
+    """Requires a valid JWT Bearer token; never falls back to the demo account."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    token = authorization.split(" ", 1)[1].strip()
+    payload = decode_access_token(token)
+    if not payload or not payload.get("sub"):
+        raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+    try:
+        uid = int(payload["sub"])
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=401, detail="Invalid authentication token subject.")
+    user = db.query(User).filter(User.id == uid).first()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="Authenticated user not found.")
+    return user
+
+
 def _serialize_user_with_profile(user: User, profile: Optional[FarmerProfile]) -> Dict[str, Any]:
     return {
         "id": user.id,
@@ -95,7 +121,7 @@ def health_check(db: Session = Depends(get_db)):
     chunks_count = db.query(KnowledgeChunk).count()
     return {
         "status": "healthy",
-        "app": "AgriNexa AI",
+        "app": "FarmBridge AI",
         "version": "1.1.0",
         "groq_configured": groq_service.is_configured(),
         "groq_model": groq_service.model,
@@ -640,6 +666,306 @@ def get_market_summary(commodity: str, db: Session = Depends(get_db)):
     return market_service.get_commodity_summary(db=db, commodity=commodity)
 
 
+# --- Produce Quality & Trust (Integrated with Market) ---
+@api_router.get("/market/quality-standards", response_model=List[CommodityQualityStandardResponse])
+def get_produce_quality_standards():
+    return produce_quality_service.list_standards()
+
+
+@api_router.get("/market/lots/mine", response_model=List[ProduceLotPrivateResponse])
+def list_my_produce_lots(
+    origin: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_required),
+):
+    lots = (
+        db.query(ProduceLot)
+        .filter(ProduceLot.user_id == current_user.id)
+        .order_by(ProduceLot.id.desc())
+        .all()
+    )
+    doc_ids = [lot.supporting_document_id for lot in lots if lot.supporting_document_id]
+    doc_map: Dict[int, str] = {}
+    if doc_ids:
+        docs = (
+            db.query(UploadedDocument)
+            .filter(UploadedDocument.id.in_(doc_ids), UploadedDocument.user_id == current_user.id)
+            .all()
+        )
+        doc_map = {d.id: d.file_name for d in docs}
+
+    return [
+        produce_quality_service.serialize_private_lot(
+            lot,
+            doc_name=doc_map.get(lot.supporting_document_id) if lot.supporting_document_id else None,
+            share_origin=origin,
+        )
+        for lot in lots
+    ]
+
+
+@api_router.post("/market/lots", response_model=ProduceLotPrivateResponse)
+def create_produce_lot(
+    payload: ProduceLotCreate,
+    origin: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_required),
+):
+    try:
+        harvest_date = produce_quality_service.validate_harvest_date(payload.harvest_date)
+        canonical_commodity, std, criteria_eval, indicative_grade, clean_obs = (
+            produce_quality_service.evaluate_lot_against_standard(
+                commodity=payload.commodity,
+                observations=payload.quality_observations,
+            )
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    try:
+        supporting_doc, evidence_status = produce_quality_service.resolve_supporting_document(
+            db=db,
+            user_id=current_user.id,
+            supporting_document_id=payload.supporting_document_id,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    lot_code, share_token = produce_quality_service.generate_lot_code_and_token(db)
+    market_snapshot = produce_quality_service.build_market_context_snapshot(
+        db=db,
+        commodity=canonical_commodity,
+        district=payload.approximate_origin_district,
+    )
+
+    lot = ProduceLot(
+        user_id=current_user.id,
+        lot_code=lot_code,
+        share_token=share_token,
+        is_public=payload.is_public,
+        commodity=canonical_commodity,
+        variety=payload.variety,
+        harvest_date=harvest_date,
+        quantity_value=payload.quantity_value,
+        quantity_unit=payload.quantity_unit,
+        approximate_origin_state=payload.approximate_origin_state,
+        approximate_origin_district=payload.approximate_origin_district,
+        standard_code=std["standard_code"],
+        standard_title=std["standard_title"],
+        standard_version=f"{std['publication_date']} ({std['last_amended_or_verified']})",
+        standard_source_url=std["source_url"],
+        quality_observations=clean_obs,
+        criteria_evaluation=criteria_eval,
+        indicative_grade=indicative_grade,
+        evidence_status=evidence_status,
+        evidence_notes=payload.evidence_notes.strip() if payload.evidence_notes else None,
+        supporting_document_id=supporting_doc.id if supporting_doc else None,
+        market_context_snapshot=market_snapshot,
+    )
+    db.add(lot)
+    db.commit()
+    db.refresh(lot)
+    return produce_quality_service.serialize_private_lot(
+        lot,
+        doc_name=supporting_doc.file_name if supporting_doc else None,
+        share_origin=origin,
+    )
+
+
+@api_router.patch("/market/lots/{lot_id}", response_model=ProduceLotPrivateResponse)
+def update_produce_lot(
+    lot_id: int,
+    payload: ProduceLotUpdate,
+    origin: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_required),
+):
+    lot = (
+        db.query(ProduceLot)
+        .filter(ProduceLot.id == lot_id, ProduceLot.user_id == current_user.id)
+        .first()
+    )
+    if not lot:
+        raise HTTPException(status_code=404, detail="Produce lot not found.")
+
+    claims_modified = False
+    if payload.variety is not None:
+        new_variety = payload.variety.strip()
+        if new_variety != lot.variety:
+            lot.variety = new_variety
+            claims_modified = True
+    if payload.harvest_date is not None:
+        try:
+            new_harvest_date = produce_quality_service.validate_harvest_date(payload.harvest_date)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if new_harvest_date != lot.harvest_date:
+            lot.harvest_date = new_harvest_date
+            claims_modified = True
+    if payload.quantity_value is not None and payload.quantity_value != lot.quantity_value:
+        lot.quantity_value = payload.quantity_value
+        claims_modified = True
+    if payload.quantity_unit is not None:
+        new_unit = payload.quantity_unit.strip()
+        if new_unit != lot.quantity_unit:
+            lot.quantity_unit = new_unit
+            claims_modified = True
+    if payload.approximate_origin_state is not None:
+        new_state = payload.approximate_origin_state.strip()
+        if new_state != lot.approximate_origin_state:
+            lot.approximate_origin_state = new_state
+            claims_modified = True
+    if payload.approximate_origin_district is not None:
+        new_district = payload.approximate_origin_district.strip()
+        if new_district != lot.approximate_origin_district:
+            lot.approximate_origin_district = new_district
+            lot.market_context_snapshot = produce_quality_service.build_market_context_snapshot(
+                db=db, commodity=lot.commodity, district=lot.approximate_origin_district
+            )
+            claims_modified = True
+    if payload.evidence_notes is not None:
+        new_notes = payload.evidence_notes.strip() or None
+        if new_notes != lot.evidence_notes:
+            lot.evidence_notes = new_notes
+            claims_modified = True
+    if payload.is_public is not None:
+        lot.is_public = payload.is_public
+
+    if payload.quality_observations is not None:
+        try:
+            _, std, criteria_eval, indicative_grade, clean_obs = (
+                produce_quality_service.evaluate_lot_against_standard(
+                    commodity=lot.commodity,
+                    observations=payload.quality_observations,
+                )
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if clean_obs != (lot.quality_observations or {}):
+            claims_modified = True
+        lot.quality_observations = clean_obs
+        lot.criteria_evaluation = criteria_eval
+        lot.indicative_grade = indicative_grade
+        lot.standard_code = std["standard_code"]
+        lot.standard_title = std["standard_title"]
+        lot.standard_version = f"{std['publication_date']} ({std['last_amended_or_verified']})"
+        lot.standard_source_url = std["source_url"]
+
+    doc_name: Optional[str] = None
+    if payload.clear_supporting_document:
+        lot.supporting_document_id = None
+        lot.evidence_status = "SELF_REPORTED"
+        claims_modified = True
+    elif payload.supporting_document_id is not None:
+        try:
+            doc, evidence_status = produce_quality_service.resolve_supporting_document(
+                db=db,
+                user_id=current_user.id,
+                supporting_document_id=payload.supporting_document_id,
+            )
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        new_doc_id = doc.id if doc else None
+        if new_doc_id != lot.supporting_document_id:
+            claims_modified = True
+        lot.supporting_document_id = new_doc_id
+        lot.evidence_status = evidence_status
+        doc_name = doc.file_name if doc else None
+    elif lot.supporting_document_id:
+        existing_doc = (
+            db.query(UploadedDocument)
+            .filter(UploadedDocument.id == lot.supporting_document_id, UploadedDocument.user_id == current_user.id)
+            .first()
+        )
+        doc_name = existing_doc.file_name if existing_doc else None
+
+    # If a farmer edits quality claims on a previously verified lot, reset verification
+    if claims_modified and lot.evidence_status in ("INDEPENDENTLY_VERIFIED", "VERIFIED"):
+        lot.evidence_status = "DOCUMENT_SUPPORTED" if lot.supporting_document_id else "SELF_REPORTED"
+        lot.verified_by_name = None
+        lot.verified_by_role = None
+        lot.verification_reference = None
+        lot.verified_at = None
+
+    db.commit()
+    db.refresh(lot)
+    return produce_quality_service.serialize_private_lot(lot, doc_name=doc_name, share_origin=origin)
+
+
+@api_router.delete("/market/lots/{lot_id}")
+def delete_produce_lot(
+    lot_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user_required),
+):
+    lot = (
+        db.query(ProduceLot)
+        .filter(ProduceLot.id == lot_id, ProduceLot.user_id == current_user.id)
+        .first()
+    )
+    if not lot:
+        raise HTTPException(status_code=404, detail="Produce lot not found.")
+
+    lot_code = lot.lot_code
+    db.delete(lot)
+    db.commit()
+    return {"deleted": True, "id": lot_id, "lot_code": lot_code}
+
+
+@api_router.get("/market/lots/public/{share_token}", response_model=PublicProduceLotResponse)
+def get_public_produce_lot(
+    share_token: str,
+    origin: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", share_token):
+        raise HTTPException(status_code=404, detail="Shared produce lot not found or is private.")
+    lot = (
+        db.query(ProduceLot)
+        .filter(ProduceLot.share_token == share_token, ProduceLot.is_public == True)
+        .first()
+    )
+    if not lot:
+        raise HTTPException(status_code=404, detail="Shared produce lot not found or is private.")
+
+    doc_category: Optional[str] = None
+    if lot.supporting_document_id:
+        doc = db.query(UploadedDocument).filter(UploadedDocument.id == lot.supporting_document_id).first()
+        if doc:
+            doc_category = doc.document_category
+
+    return produce_quality_service.serialize_public_lot(
+        lot,
+        doc_category=doc_category,
+        share_origin=origin,
+    )
+
+
+@api_router.get("/market/lots/public/{share_token}/qr.svg")
+def get_public_produce_lot_qr(
+    share_token: str,
+    origin: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", share_token):
+        raise HTTPException(status_code=404, detail="Shared produce lot not found or is private.")
+    lot = (
+        db.query(ProduceLot)
+        .filter(ProduceLot.share_token == share_token, ProduceLot.is_public == True)
+        .first()
+    )
+    if not lot:
+        raise HTTPException(status_code=404, detail="Shared produce lot not found or is private.")
+
+    share_url = produce_quality_service.build_share_url(lot.share_token, origin)
+    svg = produce_quality_service.generate_qr_svg(share_url)
+    return Response(
+        content=svg,
+        media_type="image/svg+xml",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 # --- Crop Calendar & Tasks ---
 @api_router.post("/calendar/plans", response_model=CropPlanResponse)
 def create_crop_plan(
@@ -853,12 +1179,12 @@ def export_report(payload: Dict[str, Any]):
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
-            headers={"Content-Disposition": f"attachment; filename=krishi_mitra_{title.lower().replace(' ', '_')}.pdf"},
+            headers={"Content-Disposition": f"attachment; filename=farmbridge_ai_{title.lower().replace(' ', '_')}.pdf"},
         )
     else:
         txt_content = report_service.generate_txt_report(title=title, data=payload, language=lang)
         return Response(
             content=txt_content,
             media_type="text/plain; charset=utf-8",
-            headers={"Content-Disposition": f"attachment; filename=krishi_mitra_{title.lower().replace(' ', '_')}.txt"},
+            headers={"Content-Disposition": f"attachment; filename=farmbridge_ai_{title.lower().replace(' ', '_')}.txt"},
         )

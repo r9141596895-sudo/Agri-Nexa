@@ -1,4 +1,4 @@
-# ಅಗ್ರಿನೆಕ್ಸಾ AI (AgriNexa AI) — IEEE-Style Technical Case Study Outline & Portfolio Summary
+# ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI (FarmBridge AI) — IEEE-Style Technical Case Study Outline & Portfolio Summary
 
 > **Integrity Statement:** Every metric, architecture detail, dataset count, and file path below reflects repository evidence. Visual leaf-disease modeling remains **future/blocked work**: no suitable, rights-cleared official Indian government leaf-image dataset is verified, and the possible PlantDoc alternative has unresolved underlying image rights. Its guarded research trainer has not been run. This outline does not imply or promise IEEE selection, publication acceptance, or internship offers. See `IEEE_SUBMISSION_DRAFT.md` and `INTERNSHIP_APPLICATION_DRAFT.md` for editable preparation materials.
 
@@ -7,7 +7,7 @@
 ## 1. IEEE-Style Technical Report Outline (Verified Baseline System)
 
 ### I. Problem Statement & Motivation
-Smallholder farmers frequently face fragmented agricultural tools, connectivity constraints in rural districts, English-only advisory interfaces, and unverified LLM responses on high-stakes topics such as chemical crop protection. **AgriNexa AI** addresses these gaps in a unified multilingual (`kn`, `en`, `hi`) full-stack system combining:
+Smallholder farmers frequently face fragmented agricultural tools, connectivity constraints in rural districts, English-only advisory interfaces, and unverified LLM responses on high-stakes topics such as chemical crop protection. **FarmBridge AI** addresses these gaps in a unified multilingual (`kn`, `en`, `hi`) full-stack system combining:
 1. Local ICAR/UAS-grounded Retrieval-Augmented Generation (RAG) and deterministic agricultural QA,
 2. Classical tabular/textual ML models with persistent `.joblib` artifacts,
 3. Privacy-first controls (explicit opt-in for external LLM sharing, local fallback without network keys, user-isolated document deletion), and
@@ -46,7 +46,7 @@ Smallholder farmers frequently face fragmented agricultural tools, connectivity 
 ## 2. Portfolio & Resume Summary Bullets (Strictly Verified Facts)
 
 Use only statements backed by implemented code and measured tests:
-- Built **AgriNexa AI**, a full-stack multilingual (`kn`, `en`, `hi`) agricultural assistant using **FastAPI, SQLAlchemy, React 18, TypeScript, and Vite**, supporting offline IndexedDB caching/queueing and browser SpeechRecognition/speechSynthesis.
+- Built **FarmBridge AI**, a full-stack multilingual (`kn`, `en`, `hi`) agricultural assistant using **FastAPI, SQLAlchemy, React 18, TypeScript, and Vite**, supporting offline IndexedDB caching/queueing and browser SpeechRecognition/speechSynthesis.
 - Trained, cross-validated, and served three persistent **scikit-learn** baselines (`RandomForest` crop recommender: `99.32%` held-out accuracy across 22 classes; Word+Char TF-IDF `LogisticRegression` ICAR symptom classifier: `60.0%` Top-1 / `91.67%` Top-3 accuracy across 31 classes; log-target `Ridge` district yield estimator: `0.755` test R²) with measured `0.61–15.71 ms` median single-request CPU inference latency.
 - Implemented a grounded ICAR/UAS agricultural RAG and deterministic QA layer achieving **`47/50 (94.0%)`** on a trilingual 50-question retrieval/safety benchmark and **`12/12`** on district APY/variety/soil verification queries.
 - Enforced privacy-by-default API and UI controls requiring explicit user opt-in (`allow_external_llm=false` default) before calling Groq Cloud LLM, owner-scoped upload deletion (`DELETE /api/v1/documents/{doc_id}`), `10 MB` upload caps, and CWD-independent repo-root path resolution verified via **pytest**.

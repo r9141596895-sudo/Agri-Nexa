@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.app.core.config import settings
-from backend.app.core.database import engine, Base, SessionLocal
+from backend.app.core.database import engine, Base, SessionLocal, ensure_schema_migrations
 from backend.app.db.seed_data import seed_database
 from backend.app.api.v1.router import api_router
 from backend.app.services.groq_service import groq_service
@@ -18,8 +18,8 @@ logger = logging.getLogger("krishi_mitra.main")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Initializing database tables...")
-    Base.metadata.create_all(bind=engine)
+    logger.info("Initializing database tables and schema migrations...")
+    ensure_schema_migrations(engine)
 
     logger.info("Checking and seeding agricultural records & RAG knowledge base...")
     db = SessionLocal()
@@ -43,13 +43,13 @@ async def lifespan(app: FastAPI):
         )
 
     yield
-    logger.info("Shutting down AgriNexa AI backend...")
+    logger.info("Shutting down FarmBridge AI backend...")
 
 
 app = FastAPI(
     title=settings.APP_NAME,
     version="1.1.0",
-    description="Multilingual Voice-First AI Agricultural Assistant with Trained ML Models & ICAR RAG",
+    description="FarmBridge AI: Multilingual, Evidence-Grounded Agricultural Decision-Support Platform",
     lifespan=lifespan,
 )
 
@@ -83,6 +83,7 @@ def build_cors_origins(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=build_cors_origins(settings.APP_ENV, settings.CORS_ORIGINS, settings.FRONTEND_URL),
+    allow_origin_regex=r"^https://(?:agri-nexa|farmbridge-ai)[a-z0-9-]*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -96,7 +97,7 @@ def root():
     return {
         "app": settings.APP_NAME,
         "status": "online",
-        "description": "Multilingual AI Agricultural Assistant powered by Trained ML + ICAR RAG + Groq",
+        "description": "FarmBridge AI: Multilingual, Evidence-Grounded Agricultural Decision-Support Platform",
         "api_docs": "/docs",
         "groq_configured": groq_service.is_configured(),
         "ml_models": ml_service.get_status(),

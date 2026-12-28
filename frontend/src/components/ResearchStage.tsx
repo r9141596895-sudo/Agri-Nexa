@@ -9,7 +9,7 @@ interface ResearchStageProps {
 
 const copy = {
   en: {
-    eyebrow: 'AGRINEXA AI • RESEARCH WORKSPACE',
+    eyebrow: 'FARMBRIDGE AI • RESEARCH WORKSPACE',
     title: 'Evidence first. Better farming decisions.',
     description:
       'Explore the project’s existing crop, symptom-text, and yield models. Their saved evaluation results are shown below when available.',
@@ -26,7 +26,7 @@ const copy = {
     note: 'The current disease model uses symptom text; it does not diagnose a leaf photo.',
   },
   kn: {
-    eyebrow: 'ಅಗ್ರಿನೆಕ್ಸಾ AI • ಸಂಶೋಧನಾ ಕಾರ್ಯಕ್ಷೇತ್ರ',
+    eyebrow: 'ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI • ಸಂಶೋಧನಾ ಕಾರ್ಯಕ್ಷೇತ್ರ',
     title: 'ಮೊದಲು ಸಾಕ್ಷ್ಯ. ಉತ್ತಮ ಕೃಷಿ ನಿರ್ಧಾರಗಳು.',
     description:
       'ಯೋಜನೆಯಲ್ಲಿರುವ ಬೆಳೆ, ಲಕ್ಷಣ-ಪಠ್ಯ ಮತ್ತು ಇಳುವರಿ ಮಾದರಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಉಳಿಸಿದ ಮೌಲ್ಯಮಾಪನ ಫಲಿತಾಂಶಗಳು ಲಭ್ಯವಿದ್ದಾಗ ಕೆಳಗೆ ಕಾಣುತ್ತವೆ.',
@@ -43,7 +43,7 @@ const copy = {
     note: 'ಪ್ರಸ್ತುತ ರೋಗ ಮಾದರಿ ಲಕ್ಷಣ ಪಠ್ಯವನ್ನು ಬಳಸುತ್ತದೆ; ಎಲೆ ಫೋಟೋವನ್ನು ರೋಗನಿರ್ಣಯ ಮಾಡುವುದಿಲ್ಲ.',
   },
   hi: {
-    eyebrow: 'AGRINEXA AI • रिसर्च वर्कस्पेस',
+    eyebrow: 'FARMBRIDGE AI • रिसर्च वर्कस्पेस',
     title: 'पहले प्रमाण। फिर बेहतर खेती के फैसले।',
     description:
       'प्रोजेक्ट के मौजूदा फसल, लक्षण-पाठ और उपज मॉडल देखें। सहेजे गए मूल्यांकन परिणाम उपलब्ध होने पर नीचे दिखेंगे।',

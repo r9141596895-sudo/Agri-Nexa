@@ -57,13 +57,13 @@ stop_port_if_project_owned() {
     if echo "$cmd" | grep -qiE "$pattern"; then
       stop_pid_tree "$pid" "$label (port $port)"
     else
-      log "[SKIP] Port $port PID $pid is not an AgriNexa AI process ($cmd); leaving untouched."
+      log "[SKIP] Port $port PID $pid is not a FarmBridge AI process ($cmd); leaving untouched."
     fi
   done
 }
 
 log "============================================================"
-log "  Stopping AgriNexa AI Services"
+log "  Stopping FarmBridge AI Services"
 log "============================================================"
 
 if [ -f "$BACKEND_PID_FILE" ]; then
@@ -79,7 +79,7 @@ if [ -f "$FRONTEND_PID_FILE" ]; then
 fi
 
 # Verify ports 8000 and 5173 are released only if owned by this project
-stop_port_if_project_owned 8000 "uvicorn.*backend\.app\.main:app|agyKLS" "Backend"
-stop_port_if_project_owned 5173 "vite|agyKLS" "Frontend"
+stop_port_if_project_owned 8000 "uvicorn.*backend\.app\.main:app|AgyNexa|FarmBridge" "Backend"
+stop_port_if_project_owned 5173 "vite|AgyNexa|FarmBridge" "Frontend"
 
-log "[OK] AgriNexa AI backend and frontend stopped safely."
+log "[OK] FarmBridge AI backend and frontend stopped safely."

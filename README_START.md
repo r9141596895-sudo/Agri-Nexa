@@ -1,6 +1,8 @@
-# ಅಗ್ರಿನೆಕ್ಸಾ AI (AgriNexa AI) — Quick Start & Operations Guide
+# ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI (FarmBridge AI) — Quick Start & Operations Guide
 
-Welcome to **ಅಗ್ರಿನೆಕ್ಸಾ AI** (AgriNexa AI, pronounced “AG-ree-NEK-suh A-I”), a multilingual agricultural assistant built with FastAPI, scikit-learn, ICAR/DES datasets, and React + TypeScript. “Agri” signals agriculture; “Nexa” gives it a next-generation identity.
+Welcome to **ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI** (**FarmBridge AI**), a multilingual agricultural decision-support platform built with FastAPI, scikit-learn, ICAR/DES/AGMARK/Codex datasets, and React + TypeScript.
+
+Title for research & evaluation: **FarmBridge AI: A Multilingual, Evidence-Grounded Agricultural Decision-Support Platform**.
 
 ---
 
@@ -19,7 +21,7 @@ Welcome to **ಅಗ್ರಿನೆಕ್ಸಾ AI** (AgriNexa AI, pronounced “
 
 ### Stop the Application
 - Double-click **`STOP.command`** in Finder (or run `./STOP.command` in Terminal), OR press `Ctrl+C` in the `START.command` terminal window.
-- `STOP.command` terminates only AgriNexa AI's backend/frontend processes and safely releases ports `8000` and `5173` without affecting unrelated apps.
+- `STOP.command` terminates only FarmBridge AI's backend/frontend processes and safely releases ports `8000` and `5173` without affecting unrelated apps.
 
 ---
 
@@ -65,7 +67,7 @@ Inspect `.env` (created from `.env.example`):
      chmod +x START.command STOP.command
      ```
 2. **Port `8000` or `5173` already in use**:
-   - Double-click `STOP.command` first to clear any previous AgriNexa AI processes, or check what is using the port with `lsof -i :8000` / `lsof -i :5173`.
+   - Double-click `STOP.command` first to clear any previous FarmBridge AI processes, or check what is using the port with `lsof -i :8000` / `lsof -i :5173`.
 3. **Check server logs**:
    - Backend log: `.logs/backend.log`
    - Frontend log: `.logs/frontend.log`
@@ -78,3 +80,4 @@ Inspect `.env` (created from `.env.example`):
 
 - `docs/IEEE_SUBMISSION_DRAFT.md` contains a paper-preparation draft, documented internal results, limitations, and a venue/reproducibility checklist; citations and target-venue requirements still need completion. It is not an IEEE acceptance or selection notice.
 - `docs/INTERNSHIP_APPLICATION_DRAFT.md` contains evidence-based resume bullets and an editable email template. Replace placeholders with your real details; it is not an internship offer.
+- `agents/farmbridge-agent/` contains an optional standalone TypeScript agent scaffold built with the Vercel AI SDK (`ToolLoopAgent` + Vercel AI Gateway) targeting FarmBridge AI's read-only API endpoints (`npm install` and `AI_GATEWAY_API_KEY` required locally).

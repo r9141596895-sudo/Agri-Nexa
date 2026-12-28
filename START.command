@@ -11,6 +11,11 @@ FRONTEND_PID_FILE="$PID_DIR/frontend.pid"
 BACKEND_LOG="$LOG_DIR/backend.log"
 FRONTEND_LOG="$LOG_DIR/frontend.log"
 
+OPEN_BROWSER=1
+if [ "${1:-}" = "--no-open" ]; then
+  OPEN_BROWSER=0
+fi
+
 BACKEND_PORT=8000
 FRONTEND_PORT=5173
 BACKEND_URL="http://127.0.0.1:${BACKEND_PORT}"
@@ -19,10 +24,11 @@ FRONTEND_URL="http://localhost:${FRONTEND_PORT}"
 mkdir -p "$PID_DIR" "$LOG_DIR"
 
 # Ensure macOS user/tool binaries are on PATH even when launched from Finder
-export PATH="$HOME/.gemini/antigravity/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+# Prefer standard Homebrew / system / user Node installs, falling back to bundled Antigravity tools
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH:$HOME/.gemini/antigravity/bin"
 
 echo "============================================================"
-echo "  AgriNexa AI — AI/ML Agricultural Platform (One-Click Start)"
+echo "  FarmBridge AI — AI/ML Agricultural Platform (One-Click Start)"
 echo "============================================================"
 echo "Project Directory: $PROJECT_DIR"
 
@@ -88,15 +94,27 @@ else
 fi
 
 # 4. Check Node.js & frontend dependencies
-if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
-  echo "[ERROR] Node.js / npm not found. Please install Node.js 18+ and try again."
+if ! command -v node >/dev/null 2>&1; then
+  echo "[ERROR] Node.js not found. Please install Node.js 18+ and try again."
   read -r -p "Press Enter to exit..."
   exit 1
 fi
-echo "[OK] Node.js $(node --version) and npm $(npm --version) found"
+
+NPM_AVAILABLE=0
+if command -v npm >/dev/null 2>&1 && npm --version >/dev/null 2>&1; then
+  NPM_AVAILABLE=1
+  echo "[OK] Node.js $(node --version) and npm $(npm --version) found"
+else
+  echo "[OK] Node.js $(node --version) found (npm unavailable; using installed frontend packages)"
+fi
 
 if [ ! -d "$PROJECT_DIR/frontend/node_modules" ] || \
-   [ ! -d "$PROJECT_DIR/frontend/node_modules/@rollup/wasm-node" ]; then
+   [ ! -f "$PROJECT_DIR/frontend/node_modules/vite/bin/vite.js" ]; then
+  if [ "$NPM_AVAILABLE" -ne 1 ]; then
+    echo "[ERROR] frontend/node_modules is incomplete and npm is unavailable. Please install Node.js 18+ / npm and run 'npm install' in frontend/."
+    read -r -p "Press Enter to exit..."
+    exit 1
+  fi
   echo "[INFO] Installing frontend Node dependencies..."
   (cd "$PROJECT_DIR/frontend" && npm install)
 fi
@@ -112,9 +130,11 @@ if [ -f "$BACKEND_PID_FILE" ] && [ -f "$FRONTEND_PID_FILE" ]; then
   OLD_BPID="$(cat "$BACKEND_PID_FILE" 2>/dev/null || true)"
   OLD_FPID="$(cat "$FRONTEND_PID_FILE" 2>/dev/null || true)"
   if is_pid_running "$OLD_BPID" && is_pid_running "$OLD_FPID"; then
-    echo "[INFO] AgriNexa AI is already running (Backend PID $OLD_BPID, Frontend PID $OLD_FPID)."
-    echo "[INFO] Opening $FRONTEND_URL in your default browser..."
-    open "$FRONTEND_URL" || true
+    echo "[INFO] FarmBridge AI is already running (Backend PID $OLD_BPID, Frontend PID $OLD_FPID)."
+    if [ "$OPEN_BROWSER" -eq 1 ]; then
+      echo "[INFO] Opening $FRONTEND_URL in your default browser..."
+      open "$FRONTEND_URL" || true
+    fi
     exit 0
   fi
 fi
@@ -126,7 +146,7 @@ fi
 if lsof -nP -iTCP:${BACKEND_PORT} -sTCP:LISTEN >/dev/null 2>&1; then
   echo "[ERROR] Port ${BACKEND_PORT} is already in use by another application:"
   lsof -nP -iTCP:${BACKEND_PORT} -sTCP:LISTEN
-  echo "Please free port ${BACKEND_PORT} or run STOP.command if it belongs to AgriNexa AI."
+  echo "Please free port ${BACKEND_PORT} or run STOP.command if it belongs to FarmBridge AI."
   read -r -p "Press Enter to exit..."
   exit 1
 fi
@@ -134,7 +154,7 @@ fi
 if lsof -nP -iTCP:${FRONTEND_PORT} -sTCP:LISTEN >/dev/null 2>&1; then
   echo "[ERROR] Port ${FRONTEND_PORT} is already in use by another application:"
   lsof -nP -iTCP:${FRONTEND_PORT} -sTCP:LISTEN
-  echo "Please free port ${FRONTEND_PORT} or run STOP.command if it belongs to AgriNexa AI."
+  echo "Please free port ${FRONTEND_PORT} or run STOP.command if it belongs to FarmBridge AI."
   read -r -p "Press Enter to exit..."
   exit 1
 fi
@@ -178,8 +198,13 @@ echo "[OK] Backend is healthy: $HEALTH_JSON"
 echo "[START] Launching Frontend on ${FRONTEND_URL}..."
 (
   cd "$PROJECT_DIR/frontend"
-  nohup npm run dev -- --host 127.0.0.1 --port "$FRONTEND_PORT" --strictPort \
-    </dev/null >"$FRONTEND_LOG" 2>&1 &
+  if [ -f "./node_modules/vite/bin/vite.js" ]; then
+    nohup node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$FRONTEND_PORT" --strictPort \
+      </dev/null >"$FRONTEND_LOG" 2>&1 &
+  else
+    nohup npm run dev -- --host 127.0.0.1 --port "$FRONTEND_PORT" --strictPort \
+      </dev/null >"$FRONTEND_LOG" 2>&1 &
+  fi
   echo $! > "$FRONTEND_PID_FILE"
 )
 FRONTEND_PID="$(cat "$FRONTEND_PID_FILE")"
@@ -211,14 +236,16 @@ fi
 
 echo ""
 echo "============================================================"
-echo "  AgriNexa AI is LIVE!"
+echo "  FarmBridge AI is LIVE!"
 echo "  Website  : ${FRONTEND_URL}"
 echo "  API Docs : ${BACKEND_URL}/docs"
 echo "  Backend  : PID ${BACKEND_PID} (Log: .logs/backend.log)"
 echo "  Frontend : PID ${FRONTEND_PID} (Log: .logs/frontend.log)"
 echo "============================================================"
-echo "Opening ${FRONTEND_URL} in your default browser..."
-open "$FRONTEND_URL" || true
+if [ "$OPEN_BROWSER" -eq 1 ]; then
+  echo "Opening ${FRONTEND_URL} in your default browser..."
+  open "$FRONTEND_URL" || true
+fi
 
 echo ""
 echo "Servers are running in the background."
@@ -226,7 +253,7 @@ echo "You may keep this window open (press Ctrl+C to stop), or double-click STOP
 
 cleanup_on_exit() {
   echo ""
-  echo "[STOP] Stopping AgriNexa AI servers..."
+  echo "[STOP] Stopping FarmBridge AI servers..."
   "$PROJECT_DIR/STOP.command" --quiet || true
   exit 0
 }

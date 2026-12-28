@@ -247,3 +247,145 @@ export interface UploadedDocument {
   plain_explanation?: string;
   created_at: string;
 }
+
+export interface QualityCriterionOption {
+  value: string;
+  label_en: string;
+  label_kn: string;
+  label_hi: string;
+}
+
+export interface QualityCriterionDefinition {
+  key: string;
+  label_en: string;
+  label_kn: string;
+  label_hi: string;
+  input_type: 'number' | 'select' | 'boolean';
+  unit?: string | null;
+  min_value?: number | null;
+  max_value?: number | null;
+  options: QualityCriterionOption[];
+  required: boolean;
+  standard_clause_ref: string;
+  guidance_en: string;
+  guidance_kn: string;
+  guidance_hi: string;
+}
+
+export interface CommodityQualityStandard {
+  commodity: string;
+  commodity_kn: string;
+  commodity_hi: string;
+  commodity_type: string;
+  standard_code: string;
+  standard_title: string;
+  issuing_body: string;
+  publication_date: string;
+  last_amended_or_verified: string;
+  source_url: string;
+  secondary_source_url?: string | null;
+  license_info: string;
+  notes_en: string;
+  notes_kn: string;
+  notes_hi: string;
+  criteria: QualityCriterionDefinition[];
+}
+
+export interface CriterionEvaluationItem {
+  key: string;
+  label_en: string;
+  label_kn: string;
+  label_hi: string;
+  observed_value: any;
+  tier_result: 'PASS_EXTRA' | 'PASS_CLASS_I' | 'PASS_CLASS_II' | 'BELOW_MINIMUM' | 'NOT_PROVIDED';
+  standard_clause_ref: string;
+  explanation_en: string;
+  explanation_kn: string;
+  explanation_hi: string;
+}
+
+export interface MarketContextSnapshot {
+  context_only: boolean;
+  disclaimer: string;
+  commodity_matched?: string | null;
+  district?: string | null;
+  market_center?: string | null;
+  min_price?: number | null;
+  max_price?: number | null;
+  modal_price?: number | null;
+  price_unit?: string | null;
+  observation_date?: string | null;
+  source?: string | null;
+}
+
+export type EvidenceStatus = 'SELF_REPORTED' | 'DOCUMENT_SUPPORTED' | 'INDEPENDENTLY_VERIFIED';
+
+export interface ProduceLotPrivate {
+  id: number;
+  lot_code: string;
+  share_token: string;
+  is_public: boolean;
+  commodity: string;
+  variety: string;
+  harvest_date: string;
+  quantity_value?: number | null;
+  quantity_unit: string;
+  approximate_origin_state: string;
+  approximate_origin_district: string;
+  standard_code: string;
+  standard_title: string;
+  standard_version: string;
+  standard_source_url: string;
+  quality_observations: Record<string, any>;
+  criteria_evaluation: CriterionEvaluationItem[];
+  indicative_grade: string;
+  evidence_status: EvidenceStatus;
+  evidence_label: string;
+  evidence_notes?: string | null;
+  supporting_document_id?: number | null;
+  supporting_document_name?: string | null;
+  verified_by_name?: string | null;
+  verified_by_role?: string | null;
+  verification_reference?: string | null;
+  verified_at?: string | null;
+  market_context_snapshot?: MarketContextSnapshot | null;
+  qr_svg?: string | null;
+  share_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicProduceLot {
+  lot_code: string;
+  share_token: string;
+  commodity: string;
+  variety: string;
+  harvest_date: string;
+  quantity_value?: number | null;
+  quantity_unit: string;
+  approximate_origin_label: string;
+  approximate_origin_district: string;
+  approximate_origin_state: string;
+  standard_code: string;
+  standard_title: string;
+  standard_version: string;
+  standard_source_url: string;
+  standard_license_info: string;
+  quality_observations: Record<string, any>;
+  criteria_evaluation: CriterionEvaluationItem[];
+  indicative_grade: string;
+  evidence_status: EvidenceStatus;
+  evidence_label: string;
+  evidence_notes?: string | null;
+  has_supporting_document: boolean;
+  supporting_document_category?: string | null;
+  verified_by_name?: string | null;
+  verified_by_role?: string | null;
+  verification_reference?: string | null;
+  verified_at?: string | null;
+  market_context_snapshot?: MarketContextSnapshot | null;
+  qr_svg?: string | null;
+  share_disclaimer: string;
+  created_at: string;
+  updated_at: string;
+}

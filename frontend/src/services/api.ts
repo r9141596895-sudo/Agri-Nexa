@@ -5,6 +5,9 @@ import {
   CropPlan,
   WeatherData,
   NasaPowerWeatherData,
+  CommodityQualityStandard,
+  ProduceLotPrivate,
+  PublicProduceLot,
 } from '../types';
 import { cacheData, getCachedData } from '../offline/indexedDB';
 
@@ -320,7 +323,7 @@ export async function downloadReport(payload: Record<string, any>, format: 'pdf'
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `krishi_mitra_report.${format}`;
+  a.download = `farmbridge_ai_report.${format}`;
   document.body.appendChild(a);
   a.click();
   window.URL.revokeObjectURL(url);
@@ -691,5 +694,95 @@ export async function predictYieldML(payload: {
 export async function getMLMetrics() {
   const res = await fetch(`${BASE_URL}/ml/metrics`);
   if (!res.ok) throw new Error('Failed to fetch ML evaluation metrics');
+  return await res.json();
+}
+
+// --- Produce Quality & Trust Endpoints ---
+
+function getCurrentOriginParam(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `?origin=${encodeURIComponent(window.location.origin)}`;
+  }
+  return '';
+}
+
+export async function getProduceQualityStandards(): Promise<CommodityQualityStandard[]> {
+  const res = await fetch(`${BASE_URL}/market/quality-standards`);
+  if (!res.ok) throw new Error('Failed to load commodity quality standards');
+  return await res.json();
+}
+
+export async function getMyProduceLots(): Promise<ProduceLotPrivate[]> {
+  const res = await fetch(`${BASE_URL}/market/lots/mine${getCurrentOriginParam()}`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Failed to load produce lots');
+  }
+  return await res.json();
+}
+
+export async function createProduceLot(payload: {
+  commodity: string;
+  variety: string;
+  harvest_date: string;
+  quantity_value?: number | null;
+  quantity_unit?: string;
+  approximate_origin_state: string;
+  approximate_origin_district: string;
+  quality_observations: Record<string, any>;
+  evidence_notes?: string;
+  supporting_document_id?: number | null;
+  is_public?: boolean;
+}): Promise<ProduceLotPrivate> {
+  const res = await fetch(`${BASE_URL}/market/lots${getCurrentOriginParam()}`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Failed to create produce lot');
+  }
+  return await res.json();
+}
+
+export async function updateProduceLot(
+  lotId: number,
+  payload: Record<string, any>
+): Promise<ProduceLotPrivate> {
+  const res = await fetch(`${BASE_URL}/market/lots/${lotId}${getCurrentOriginParam()}`, {
+    method: 'PATCH',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Failed to update produce lot');
+  }
+  return await res.json();
+}
+
+export async function deleteProduceLot(lotId: number): Promise<{ deleted: boolean; id: number; lot_code: string }> {
+  const res = await fetch(`${BASE_URL}/market/lots/${lotId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Failed to delete produce lot');
+  }
+  return await res.json();
+}
+
+export async function getPublicProduceLot(shareToken: string): Promise<PublicProduceLot> {
+  const res = await fetch(
+    `${BASE_URL}/market/lots/public/${encodeURIComponent(shareToken)}${getCurrentOriginParam()}`
+  );
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Shared produce lot not found or is private');
+  }
   return await res.json();
 }

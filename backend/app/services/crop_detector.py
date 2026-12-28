@@ -1,5 +1,5 @@
 """
-Crop Detector Service for AgriNexa AI.
+Crop Detector Service for FarmBridge AI.
 Provides robust, maintainable multilingual crop extraction across Kannada, Hindi, and English.
 Ensures user question intent always takes priority over farmer profile defaults.
 """

@@ -8,6 +8,7 @@ import { CropsView } from './components/CropsView';
 import { CalculatorView } from './components/CalculatorView';
 import { SchemesView } from './components/SchemesView';
 import { MarketView } from './components/MarketView';
+import { PublicLotView } from './components/PublicLotView';
 import { CalendarView } from './components/CalendarView';
 import { DocumentView } from './components/DocumentView';
 import { NearbyView } from './components/NearbyView';
@@ -43,6 +44,12 @@ export const App: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sharedLotToken, setSharedLotToken] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get('lot');
+    }
+    return null;
+  });
 
   const t = translations[language];
 
@@ -114,6 +121,28 @@ export const App: React.FC = () => {
     setCurrentUser(null);
   };
 
+  const handleClearSharedLot = () => {
+    setSharedLotToken(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('lot');
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
+  // Public Shareable Produce Lot Page (accessible without login via QR / link)
+  if (sharedLotToken) {
+    return (
+      <PublicLotView
+        shareToken={sharedLotToken}
+        language={language}
+        setLanguage={setLanguage}
+        onClose={handleClearSharedLot}
+        isStandalone
+      />
+    );
+  }
+
   // 1. Initial State: Unauthenticated Login Page Module
   if (!isCheckingSession && !currentUser) {
     return (
@@ -126,14 +155,14 @@ export const App: React.FC = () => {
   }
 
   // Exact Requested Sidebar Navigation Links in sequence:
-  // Product identity and navigation for AgriNexa AI.
+  // Product identity and navigation for FarmBridge AI.
   const navItems = [
     { id: 'chat', label: language === 'kn' ? 'AI ಸಂಭಾಷಣೆ' : 'AI Assistant', icon: MessageSquare },
     { id: 'profile', label: language === 'kn' ? 'ಪ್ರೊಫೈಲ್' : 'Profile', icon: User },
     { id: 'crops', label: language === 'kn' ? 'ಬೆಳೆ & AI/ML' : 'AI Crop & Disease Lab', icon: Sprout },
     { id: 'calculator', label: language === 'kn' ? 'ಲಾಭದಾಯಕತೆ' : 'Profitability', icon: Calculator },
     { id: 'schemes', label: language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು' : 'Govt Schemes', icon: ShieldCheck },
-    { id: 'market', label: language === 'kn' ? 'ಮಾರುಕಟ್ಟೆ ಬೆಲೆ' : 'Mandi Price', icon: TrendingUp },
+    { id: 'market', label: t.nav.market, icon: TrendingUp },
     { id: 'calendar', label: language === 'kn' ? 'ಬೆಳೆ ಕ್ಯಾಲೆಂಡರ್' : 'Crop Calendar', icon: Calendar },
     { id: 'documents', label: language === 'kn' ? 'ದಾಖಲೆ / ಮಣ್ಣು' : 'Soil & Docs', icon: FileText },
     { id: 'services', label: language === 'kn' ? 'ಸಮೀಪದ ಕೇಂದ್ರಗಳು' : 'KVK & Labs', icon: Compass },
@@ -143,7 +172,7 @@ export const App: React.FC = () => {
     <div className="min-h-screen h-screen w-full bg-[#0A0F0D] text-[#B0B0B0] flex overflow-hidden font-sans">
       {/* ========================================================================= */}
       {/* 1. LEFT SIDEBAR                                                           */}
-      {/* AgriNexa AI product identity and co-farmer assistant tagline.             */}
+      {/* FarmBridge AI product identity and co-farmer assistant tagline.             */}
       {/*  Below that 'co-farmer Ai assistant'                                      */}
       {/*  Below that Just profile                                                  */}
       {/*  below that Profitability                                                 */}
@@ -172,7 +201,7 @@ export const App: React.FC = () => {
               </div>
               <div>
                 <h1 className="font-extrabold text-xl tracking-tight text-white flex items-center gap-1.5">
-                  <span>{language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI' : 'AgriNexa AI'}</span>
+                  <span>{language === 'kn' ? 'ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI' : 'FarmBridge AI'}</span>
                 </h1>
                 <p className="text-xs text-[#9ACD32] font-semibold tracking-wide">
                   Co-Farmer AI Assistant
@@ -294,7 +323,7 @@ export const App: React.FC = () => {
                   : activeTab === 'schemes'
                   ? (language === 'kn' ? 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳ ಪರಿಶೀಲನೆ' : 'Government Agricultural Schemes')
                   : activeTab === 'market'
-                  ? (language === 'kn' ? 'ಮಂಡಿ ಮಾರುಕಟ್ಟೆ ದರಗಳು' : 'Live Mandi Market Rates')
+                  ? t.market.title
                   : activeTab === 'crops'
                   ? (language === 'kn' ? 'AI/ML ಬೆಳೆ ಮತ್ತು ರೋಗ ಮುನ್ಸೂಚನೆ' : 'AI/ML Crop, Disease & District Lab')
                   : activeTab === 'documents'
@@ -395,7 +424,7 @@ export const App: React.FC = () => {
 
           {activeTab === 'market' && (
             <div className="bg-[#141A17]/80 backdrop-blur-xl border border-[rgba(154,205,50,0.2)] rounded-3xl p-5 shadow-2xl">
-              <MarketView language={language} />
+              <MarketView language={language} currentUser={currentUser} />
             </div>
           )}
 

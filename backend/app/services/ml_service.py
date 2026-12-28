@@ -1,5 +1,5 @@
 """
-Real-Time ML Inference Service for AgriNexa AI.
+Real-Time ML Inference Service for FarmBridge AI.
 Loads pre-trained scikit-learn artifacts at startup without retraining.
 Provides real predictions for:
   1. Soil & Climate Crop Recommendation (RandomForest Classifier)

@@ -1,8 +1,8 @@
-# ಅಗ್ರಿನೆಕ್ಸಾ AI (AgriNexa AI) — Baseline Architecture, Privacy Controls & Setup Guide
+# ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI (FarmBridge AI) — Baseline Architecture, Privacy Controls & Setup Guide
 
 ## 1. System Architecture & Privacy Data-Flow
 
-AgriNexa AI pairs a trilingual React + TypeScript + Vite web application (`kn`, `en`, `hi`) with a FastAPI + SQLAlchemy backend and pre-trained scikit-learn pipelines. External cloud LLM usage (Groq) requires explicit per-request opt-in (`allow_external_llm: true`); by default (`false`), chat and document parsing execute locally against the ICAR/UAS RAG index, trained ML artifacts, and deterministic calculators.
+**FarmBridge AI** pairs a trilingual React + TypeScript + Vite web application (`kn`, `en`, `hi`) with a FastAPI + SQLAlchemy backend and pre-trained scikit-learn pipelines. External cloud LLM usage (Groq) requires explicit per-request opt-in (`allow_external_llm: true`); by default (`false`), chat and document parsing execute locally against the ICAR/UAS RAG index, trained ML artifacts, and deterministic calculators.
 
 ```mermaid
 flowchart LR
@@ -31,6 +31,7 @@ flowchart LR
 - `/api/v1/weather` returns a live Open-Meteo current reading + 3-day forecast, or current-only OpenWeatherMap data if configured and needed. When neither provider responds, it explicitly returns `unavailable` instead of fabricating weather. Frontend IndexedDB caching (`latest_weather_v2_*`) expires after 6 hours and labels cached data as non-live.
 - `/api/v1/weather/nasa-power` fetches on-demand near-real-time daily observations from the official NASA POWER Daily Point API ([docs](https://power.larc.nasa.gov/docs/services/api/temporal/daily/), community `AG`, parameters `T2M`, `T2M_MAX`, `T2M_MIN`, `PRECTOTCORR`, `RH2M`, `WS2M`). Fill values (`-999`) are excluded, `WS2M` is converted from `m/s` to `km/h` (`× 3.6`), and `observed_through` plus `data_lag_days` are shown explicitly. NASA POWER observations are not live readings, not forecasts, and not used to train disease models or trigger weather-only pesticide advice.
 - Leaf-image classification, lesion segmentation/severity, disease-specific weather risk, and vision edge quantization are **not implemented**. Image-model work requires a legally usable, task-appropriate labeled dataset; a licensed research alternative may support only a clearly labeled benchmark, not a claim of Indian field validation. See [DATASET_REQUIREMENTS.md](file:///Users/rajatngouda/Desktop/untitled%20folder/antigravity-package/DATASET_REQUIREMENTS.md).
+- `/api/v1/market/quality-standards`, `/api/v1/market/lots/*` implement the **Produce Quality & Trust** feature using deterministic, rule-based criteria traceable to published **AGMARK Fruits and Vegetables Grading and Marking Rules, 2004** (amended 2024) and **FAO/WHO Codex Alimentarius** standards (without AI freshness scoring, Fruits-360, or PlantDoc). Farmer claims are labeled `SELF_REPORTED` (or `DOCUMENT_SUPPORTED` when backed by an owned `UploadedDocument`) and never marked `INDEPENDENTLY_VERIFIED` without verifiable independent inspection metadata. Shareable public lot pages (`/market/lots/public/{share_token}`) expose only district/state-level approximate origin and omit private farmer details and exact coordinates.
 
 ---
 

@@ -7,7 +7,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "AgriNexa AI"
+    APP_NAME: str = "FarmBridge AI"
     APP_ENV: str = "development"
     SECRET_KEY: str = "replace-with-a-secure-random-secret-krishi-mitra-2026"
     ALGORITHM: str = "HS256"

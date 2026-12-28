@@ -27,6 +27,7 @@ class User(Base):
     documents = relationship("UploadedDocument", back_populates="user", cascade="all, delete-orphan")
     crop_plans = relationship("CropPlan", back_populates="user", cascade="all, delete-orphan")
     assessments = relationship("SchemeEligibilityAssessment", back_populates="user", cascade="all, delete-orphan")
+    produce_lots = relationship("ProduceLot", back_populates="user", cascade="all, delete-orphan")
 
 
 class FarmerProfile(Base):
@@ -508,3 +509,53 @@ class ConversationMessage(Base):
     created_at = Column(DateTime, default=utc_now)
 
     conversation = relationship("Conversation", back_populates="messages")
+
+
+class ProduceLot(Base):
+    __tablename__ = "produce_lots"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    lot_code = Column(String(40), unique=True, index=True, nullable=False)
+    share_token = Column(String(80), unique=True, index=True, nullable=False)
+    is_public = Column(Boolean, default=True, nullable=False)
+
+    # Core lot identity & approximate origin (never expose exact GPS/village publicly)
+    commodity = Column(String(100), index=True, nullable=False)
+    variety = Column(String(150), nullable=False)
+    harvest_date = Column(String(20), nullable=False)
+    quantity_value = Column(Float, nullable=True)
+    quantity_unit = Column(String(40), default="Quintals", nullable=False)
+    approximate_origin_state = Column(String(100), default="Karnataka", nullable=False)
+    approximate_origin_district = Column(String(100), nullable=False)
+
+    # Traceable published standard reference
+    standard_code = Column(String(120), nullable=False)
+    standard_title = Column(String(255), nullable=False)
+    standard_version = Column(String(120), nullable=False)
+    standard_source_url = Column(String(500), nullable=False)
+
+    # Structured criteria observations & deterministic standard evaluation
+    quality_observations = Column(JSON, default=dict, nullable=False)
+    criteria_evaluation = Column(JSON, default=list, nullable=False)
+    indicative_grade = Column(String(100), nullable=False)
+
+    # Strict provenance & verification separation
+    evidence_status = Column(String(40), default="SELF_REPORTED", nullable=False)
+    evidence_notes = Column(Text, nullable=True)
+    supporting_document_id = Column(Integer, ForeignKey("uploaded_documents.id"), nullable=True)
+
+    # Populated ONLY by an explicit, defined independent verification process
+    verified_by_name = Column(String(150), nullable=True)
+    verified_by_role = Column(String(120), nullable=True)
+    verification_reference = Column(String(120), nullable=True)
+    verified_at = Column(DateTime, nullable=True)
+
+    # Context-only AGMARKNET snapshot (never proof of lot quality)
+    market_context_snapshot = Column(JSON, default=dict, nullable=True)
+
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+
+    user = relationship("User", back_populates="produce_lots")
+    supporting_document = relationship("UploadedDocument")

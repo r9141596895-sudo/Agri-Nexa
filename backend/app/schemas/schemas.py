@@ -411,3 +411,175 @@ class DocumentUploadResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# --- Produce Quality & Trust Schemas ---
+class QualityCriterionDefinition(BaseModel):
+    key: str
+    label_en: str
+    label_kn: str
+    label_hi: str
+    input_type: str  # "number" | "select" | "boolean"
+    unit: Optional[str] = None
+    min_value: Optional[float] = None
+    max_value: Optional[float] = None
+    options: List[Dict[str, str]] = Field(default_factory=list)
+    required: bool = True
+    standard_clause_ref: str
+    guidance_en: str
+    guidance_kn: str
+    guidance_hi: str
+
+
+class CommodityQualityStandardResponse(BaseModel):
+    commodity: str
+    commodity_kn: str
+    commodity_hi: str
+    commodity_type: str
+    standard_code: str
+    standard_title: str
+    issuing_body: str
+    publication_date: str
+    last_amended_or_verified: str
+    source_url: str
+    secondary_source_url: Optional[str] = None
+    license_info: str
+    notes_en: str
+    notes_kn: str
+    notes_hi: str
+    criteria: List[QualityCriterionDefinition]
+
+
+class CriterionEvaluationItem(BaseModel):
+    key: str
+    label_en: str
+    label_kn: str
+    label_hi: str
+    observed_value: Any
+    tier_result: str  # PASS_EXTRA | PASS_CLASS_I | PASS_CLASS_II | BELOW_MINIMUM | NOT_PROVIDED
+    standard_clause_ref: str
+    explanation_en: str
+    explanation_kn: str
+    explanation_hi: str
+
+
+class ProduceLotCreate(BaseModel):
+    commodity: str = Field(..., min_length=2, max_length=100)
+    variety: str = Field(..., min_length=1, max_length=150)
+    harvest_date: str = Field(..., min_length=10, max_length=20)
+    quantity_value: Optional[float] = Field(default=None, gt=0, le=100000)
+    quantity_unit: str = Field(default="Quintals", min_length=1, max_length=40)
+    approximate_origin_state: str = Field(default="Karnataka", min_length=2, max_length=100)
+    approximate_origin_district: str = Field(..., min_length=2, max_length=100)
+    quality_observations: Dict[str, Any] = Field(default_factory=dict)
+    evidence_notes: Optional[str] = Field(default=None, max_length=1000)
+    supporting_document_id: Optional[int] = Field(default=None, ge=1)
+    is_public: bool = True
+
+    @field_validator("commodity", "variety", "approximate_origin_district", "approximate_origin_state", "quantity_unit")
+    @classmethod
+    def strip_non_empty(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank.")
+        return cleaned
+
+
+class ProduceLotUpdate(BaseModel):
+    variety: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    harvest_date: Optional[str] = Field(default=None, min_length=10, max_length=20)
+    quantity_value: Optional[float] = Field(default=None, gt=0, le=100000)
+    quantity_unit: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    approximate_origin_state: Optional[str] = Field(default=None, min_length=2, max_length=100)
+    approximate_origin_district: Optional[str] = Field(default=None, min_length=2, max_length=100)
+    quality_observations: Optional[Dict[str, Any]] = None
+    evidence_notes: Optional[str] = Field(default=None, max_length=1000)
+    supporting_document_id: Optional[int] = Field(default=None, ge=1)
+    clear_supporting_document: bool = False
+    is_public: Optional[bool] = None
+
+
+class MarketContextSnapshot(BaseModel):
+    context_only: bool = True
+    disclaimer: str
+    commodity_matched: Optional[str] = None
+    district: Optional[str] = None
+    market_center: Optional[str] = None
+    min_price: Optional[float] = None
+    max_price: Optional[float] = None
+    modal_price: Optional[float] = None
+    price_unit: Optional[str] = None
+    observation_date: Optional[str] = None
+    source: Optional[str] = None
+
+
+class ProduceLotPrivateResponse(BaseModel):
+    id: int
+    lot_code: str
+    share_token: str
+    is_public: bool
+    commodity: str
+    variety: str
+    harvest_date: str
+    quantity_value: Optional[float]
+    quantity_unit: str
+    approximate_origin_state: str
+    approximate_origin_district: str
+    standard_code: str
+    standard_title: str
+    standard_version: str
+    standard_source_url: str
+    quality_observations: Dict[str, Any]
+    criteria_evaluation: List[CriterionEvaluationItem]
+    indicative_grade: str
+    evidence_status: str
+    evidence_label: str
+    evidence_notes: Optional[str]
+    supporting_document_id: Optional[int]
+    supporting_document_name: Optional[str] = None
+    verified_by_name: Optional[str] = None
+    verified_by_role: Optional[str] = None
+    verification_reference: Optional[str] = None
+    verified_at: Optional[datetime] = None
+    market_context_snapshot: Optional[MarketContextSnapshot] = None
+    qr_svg: Optional[str] = None
+    share_disclaimer: str
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PublicProduceLotResponse(BaseModel):
+    lot_code: str
+    share_token: str
+    commodity: str
+    variety: str
+    harvest_date: str
+    quantity_value: Optional[float]
+    quantity_unit: str
+    approximate_origin_label: str
+    approximate_origin_district: str
+    approximate_origin_state: str
+    standard_code: str
+    standard_title: str
+    standard_version: str
+    standard_source_url: str
+    standard_license_info: str
+    quality_observations: Dict[str, Any]
+    criteria_evaluation: List[CriterionEvaluationItem]
+    indicative_grade: str
+    evidence_status: str
+    evidence_label: str
+    evidence_notes: Optional[str]
+    has_supporting_document: bool
+    supporting_document_category: Optional[str] = None
+    verified_by_name: Optional[str] = None
+    verified_by_role: Optional[str] = None
+    verification_reference: Optional[str] = None
+    verified_at: Optional[datetime] = None
+    market_context_snapshot: Optional[MarketContextSnapshot] = None
+    qr_svg: Optional[str] = None
+    share_disclaimer: str
+    created_at: datetime
+    updated_at: datetime

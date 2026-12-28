@@ -122,9 +122,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
   useEffect(() => {
     if (messages.length === 0) {
       const welcomeText = {
-        kn: "ನಮಸ್ಕಾರ! ನಾನು ಅಗ್ರಿನೆಕ್ಸಾ AI, ನಿಮ್ಮ ಕೃಷಿ ಸಹಾಯಕ. ನೀವು ಪಠ್ಯ ಅಥವಾ ಧ್ವನಿ ಮೂಲಕ ಯಾವುದೇ ಕೃಷಿ ಪ್ರಶ್ನೆ ಕೇಳಿದಾಗ, ಅಧಿಕೃತ ಕೃಷಿ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ಉತ್ತರವನ್ನು ನೀಡುತ್ತೇನೆ.",
-        en: "Namaskara! I am AgriNexa AI, your Co-Farmer AI Assistant. Ask an agricultural question via text or voice for guidance grounded in verified sources.",
-        hi: "नमस्ते! मैं AgriNexa AI, आपका कृषि सहायक हूँ। आप टेक्स्ट या वॉयस में कृषि प्रश्न पूछें; मैं सत्यापित स्रोतों पर आधारित मार्गदर्शन दूँगा।",
+        kn: "ನಮಸ್ಕಾರ! ನಾನು ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI, ನಿಮ್ಮ ಕೃಷಿ ಸಹಾಯಕ. ನೀವು ಪಠ್ಯ ಅಥವಾ ಧ್ವನಿ ಮೂಲಕ ಯಾವುದೇ ಕೃಷಿ ಪ್ರಶ್ನೆ ಕೇಳಿದಾಗ, ಅಧಿಕೃತ ಕೃಷಿ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ಉತ್ತರವನ್ನು ನೀಡುತ್ತೇನೆ.",
+        en: "Namaskara! I am FarmBridge AI, your Co-Farmer AI Assistant. Ask an agricultural question via text or voice for guidance grounded in verified sources.",
+        hi: "नमस्ते! मैं FarmBridge AI, आपका कृषि सहायक हूँ। आप टेक्स्ट या वॉयस में कृषि प्रश्न पूछें; मैं सत्यापित स्रोतों पर आधारित मार्गदर्शन दूँगा।",
       };
 
       const initMsg: ChatMessage = {
@@ -365,7 +365,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
           <div>
             <h2 className="font-extrabold text-sm text-white flex items-center space-x-2">
-              <span>{language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI ಸಂವಹನ' : 'AgriNexa AI Communication'}</span>
+              <span>{language === 'kn' ? 'ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI ಸಂವಹನ' : 'FarmBridge AI Communication'}</span>
               <span className="text-[10px] bg-[#9ACD32]/15 px-2 py-0.5 rounded-full text-[#9ACD32] border border-[#9ACD32]/30 font-bold">
                 Groq LLM + RAG
               </span>
@@ -424,7 +424,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         {isAssistant ? (
                           <>
                             <Sparkles className="w-3.5 h-3.5 mr-1 text-[#9ACD32]" />
-                            <span className="text-[#9ACD32]">{language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI ಕೃಷಿ ಸಹಾಯಕ' : 'AgriNexa AI Co-Farmer AI Assistant'}</span>
+                            <span className="text-[#9ACD32]">{language === 'kn' ? 'ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI ಕೃಷಿ ಸಹಾಯಕ' : 'FarmBridge AI Co-Farmer AI Assistant'}</span>
                           </>
                         ) : (
                           <>
@@ -603,7 +603,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[#9ACD32] flex items-center">
                   <Sparkles className="w-3.5 h-3.5 mr-1 text-[#9ACD32]" />
-                  {language === 'kn' ? 'ಅಗ್ರಿನೆಕ್ಸಾ AI ಉತ್ತರ' : 'Assistant Response'}
+                  {language === 'kn' ? 'ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI ಉತ್ತರ' : 'Assistant Response'}
                 </span>
 
                 <button

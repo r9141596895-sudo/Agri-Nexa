@@ -1,4 +1,4 @@
-# ಅಗ್ರಿನೆಕ್ಸಾ AI (AgriNexa AI) — Baseline Dataset & Model Cards
+# ಫಾರ್ಮ್‌ಬ್ರಿಡ್ಜ್ AI (FarmBridge AI) — Baseline Dataset & Model Cards
 
 > **Scope & Blocker Notice:** This document covers **only** the datasets and baseline scikit-learn models currently implemented and verified in the repository. **Leaf-image disease classification, lesion segmentation/severity, and vision edge quantization are NOT implemented.** A guarded PlantDoc research trainer exists, but its underlying image rights have not been verified and it has not been run; no visual-model artifact exists.
 
@@ -37,6 +37,18 @@
 
 ### 5. Nutrient Reference Dataset (`fertilizer_reference.csv`)
 - **File**: `backend/data/ml_datasets/fertilizer_reference.csv` (`22` crop target rows; Harvestify public mirror, MIT license).
+
+### 6. Produce Quality & Grading Standards (`backend/app/services/produce_quality_service.py`)
+- **Sources & Licenses**:
+  - **DMI / AGMARK Fruits and Vegetables Grading and Marking Rules, 2004** (notified under Agricultural Produce (Grading and Marking) Act, 1937 vide G.S.R. 220 dated `2004-06-26`, amended through G.S.R. 480(E) in `2024`): `https://dmi.gov.in/GradesStandard.aspx` — Government of India Statutory Gazette Rules.
+  - **FAO/WHO Codex Alimentarius Fresh Fruits & Vegetables Standards**: `https://www.fao.org/fao-who-codexalimentarius/codex-texts/list-standards` (`CXS 293-2008` Tomatoes, `CXS 184-1993` Mangoes, `CXS 205-1997` Bananas, `CXS 255-2007` Table Grapes, `CXS 310-2013` Pomegranates) — © FAO and WHO (`CC BY-NC-SA 3.0 IGO`).
+- **Scope & Limitations**:
+  - Covers `Tomato`, `Onion` (Schedule XIX), `Mango`, `Banana`, `Pomegranate` (Schedule V), and `Table Grapes` (Schedule II).
+  - Grading tiers (`Extra Class`, `Class I`, `Class II`, `Below Minimum Standard`) are computed deterministically from farmer-recorded criteria observations—never via an unexplained AI quality score.
+  - AGMARKNET / APMC prices (`MarketObservation`), crop statistics, and soil profiles are presented as **context only**, never as proof of individual lot quality.
+  - No produce freshness image classifier is trained or deployed (Fruits-360 and PlantDoc do not provide the required freshness/quality labels, and no verified government produce-freshness image dataset is available).
+  - Independent physical inspection, pesticide-residue testing, and food-safety certification remain outside the system unless an authorized verification workflow records verifiable inspector credentials.
+  - See `docs/DATA_SOURCES_AND_PROVENANCE.md` for full source provenance and `backend/ml/artifacts/benchmark_summary.json` for bootstrap confidence intervals, calibration metrics, dummy baselines, and latency percentiles.
 
 ---
 

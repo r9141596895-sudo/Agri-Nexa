@@ -14,7 +14,7 @@ services:
       - key: FRONTEND_URL
         value: https://agri-nexa-mu.vercel.app
       - key: CORS_ORIGINS
-        value: https://agri-nexa-mu.vercel.app
+        value: https://agri-nexa-mu.vercel.app,https://farmbridge-ai.vercel.app
       - key: UPLOADS_PATH
         value: /tmp/uploads
       - key: DATABASE_URL

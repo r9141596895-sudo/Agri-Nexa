@@ -1,0 +1,264 @@
+{
+  "generated_at": "2026-12-26T09:16:06.018526+00:00",
+  "environment": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "python_version": "3.12.9",
+    "scikit_learn_version": "1.9.1",
+    "pandas_version": "3.1.2",
+    "numpy_version": "2.5.5"
+  },
+  "crop_recommender": {
+    "test_samples": 440,
+    "accuracy": 0.9932,
+    "accuracy_95ci": [
+      0.9864,
+      1.0
+    ],
+    "macro_f1": 0.9932,
+    "macro_f1_95ci": [
+      0.9846,
+      1.0
+    ],
+    "log_loss": 0.0606,
+    "multiclass_brier_score": 0.0185,
+    "majority_dummy_accuracy": 0.0455,
+    "num_failures": 3,
+    "failure_examples": [
+      {
+        "true_crop": "blackgram",
+        "predicted_crop": "maize",
+        "confidence_pct": 57.5,
+        "inputs": {
+          "N": 60.0,
+          "P": 59.0,
+          "K": 22.0,
+          "temperature": 31.87,
+          "humidity": 66.74,
+          "ph": 7.19,
+          "rainfall": 74.22
+        }
+      },
+      {
+        "true_crop": "rice",
+        "predicted_crop": "jute",
+        "confidence_pct": 50.0,
+        "inputs": {
+          "N": 83.0,
+          "P": 60.0,
+          "K": 36.0,
+          "temperature": 25.6,
+          "humidity": 80.15,
+          "ph": 6.9,
+          "rainfall": 200.83
+        }
+      },
+      {
+        "true_crop": "rice",
+        "predicted_crop": "jute",
+        "confidence_pct": 71.5,
+        "inputs": {
+          "N": 67.0,
+          "P": 43.0,
+          "K": 39.0,
+          "temperature": 26.04,
+          "humidity": 84.97,
+          "ph": 6.0,
+          "rainfall": 186.75
+        }
+      }
+    ],
+    "latency": {
+      "warmup_ms": 15.22,
+      "median_ms": 15.11,
+      "p95_ms": 15.38
+    }
+  },
+  "disease_classifier": {
+    "train_clause_samples": 201,
+    "test_clause_samples": 60,
+    "top1_accuracy": 0.6,
+    "top1_accuracy_95ci": [
+      0.4667,
+      0.7167
+    ],
+    "top3_accuracy": 0.9167,
+    "macro_f1": 0.5667,
+    "macro_f1_95ci": [
+      0.4011,
+      0.634
+    ],
+    "log_loss": 2.352,
+    "multiclass_brier_score": 0.8273,
+    "majority_dummy_accuracy": 0.0333,
+    "num_failures": 24,
+    "failure_examples": [
+      {
+        "clause_excerpt": "Tomato Stem cankers at ground level and sunken leathery black spots on fruit shoulder",
+        "true_label": "Tomato :: Early Blight",
+        "predicted_label": "Mango :: Anthracnose and Blossom Blight",
+        "top3_labels": [
+          "Mango :: Anthracnose and Blossom Blight",
+          "Tomato :: Bacterial Wilt",
+          "Tomato :: Tomato Leaf Curl Virus (ToLCV)"
+        ]
+      },
+      {
+        "clause_excerpt": "\u0c9f\u0cca\u0cae\u0cc6\u0c9f\u0cca \u0c8e\u0cb2\u0cc6\u0c97\u0cb3\u0cc1 \u0cb9\u0cb3\u0ca6\u0cbf\u0caf\u0cbe\u0c97\u0cbf \u0c89\u0ca6\u0cc1\u0cb0\u0cc1\u0ca4\u0ccd\u0ca4\u0cb5\u0cc6 \u0cae\u0ca4\u0ccd\u0ca4\u0cc1 \u0cb9\u0ca3\u0ccd\u0ca3\u0cc1\u0c97\u0cb3 \u0ca4\u0cca\u0c9f\u0ccd\u0c9f\u0cbf\u0ca8 \u0cac\u0cb3\u0cbf \u0c95\u0caa\u0ccd\u0caa\u0cc1 \u0c97\u0cc1\u0cb3\u0cbf \u0cac\u0cbf\u0ca6\u0ccd\u0ca6 \u0c95\u0cb2\u0cc6\u0c97\u0cb3\u0cc1 \u0c95\u0cbe\u0ca3\u0cbf\u0cb8\u0cc1\u0ca4\u0ccd\u0ca4\u0cb5\u0cc6",
+        "true_label": "Tomato :: Early Blight",
+        "predicted_label": "Banana :: Panama Wilt (Fusarium Wilt)",
+        "top3_labels": [
+          "Banana :: Panama Wilt (Fusarium Wilt)",
+          "Mango :: Anthracnose and Blossom Blight",
+          "Potato :: Late Blight"
+        ]
+      },
+      {
+        "clause_excerpt": "\u0c9f\u0cca\u0cae\u0cc6\u0c9f\u0cca \u0c95\u0cbe\u0c82\u0ca1\u0cb5\u0ca8\u0ccd\u0ca8\u0cc1 \u0c95\u0ca4\u0ccd\u0ca4\u0cb0\u0cbf\u0cb8\u0cbf \u0ca8\u0cc0\u0cb0\u0cbf\u0ca8\u0cb2\u0ccd\u0cb2\u0cbf \u0c87\u0c9f\u0ccd\u0c9f\u0cbe\u0c97 \u0cac\u0cbf\u0cb3\u0cbf\u0caf \u0cac\u0ccd\u0caf\u0cbe\u0c95\u0ccd\u0c9f\u0cc0\u0cb0\u0cbf\u0caf\u0cbe\u0ca6 \u0c8e\u0cb3\u0cc6\u0c97\u0cb3\u0cc1 \u0cb9\u0cca\u0cb0\u0cac\u0cb0\u0cc1\u0ca4\u0ccd\u0ca4\u0cb5\u0cc6",
+        "true_label": "Tomato :: Bacterial Wilt",
+        "predicted_label": "Mango :: Powdery Mildew",
+        "top3_labels": [
+          "Mango :: Powdery Mildew",
+          "Tomato :: Bacterial Wilt",
+          "Banana :: Panama Wilt (Fusarium Wilt)"
+        ]
+      },
+      {
+        "clause_excerpt": "\u0cac\u0ca6\u0ca8\u0cc6\u0c95\u0cbe\u0caf\u0cbf \u0c97\u0cbf\u0ca1\u0c97\u0cb3\u0cc1 \u0cb9\u0cc2\u0cb5\u0cc1 \u0cac\u0cbf\u0ca1\u0cc1\u0cb5\u0cc1\u0ca6\u0cbf\u0cb2\u0ccd\u0cb2 \u0c85\u0ca5\u0cb5\u0cbe \u0cb8\u0ca3\u0ccd\u0ca3 \u0c97\u0c9f\u0ccd\u0c9f\u0cbf\u0caf\u0cbe\u0ca6 \u0c95\u0cbe\u0caf\u0cbf\u0c97\u0cb3\u0ca8\u0ccd\u0ca8\u0cc1 \u0cac\u0cbf\u0ca1\u0cc1\u0ca4\u0ccd\u0ca4\u0cb5\u0cc6",
+        "true_label": "Brinjal :: Little Leaf of Brinjal",
+        "predicted_label": "Banana :: Sigatoka Leaf Spot (Yellow and Black Sigatoka)",
+        "top3_labels": [
+          "Banana :: Sigatoka Leaf Spot (Yellow and Black Sigatoka)",
+          "Brinjal :: Little Leaf of Brinjal",
+          "Cauliflower :: Clubroot"
+        ]
+      },
+      {
+        "clause_excerpt": "Chilli On fruits, circular sunken lesions with concentric rings of black acervuli, causing fruit rot and drop",
+        "true_label": "Chilli :: Anthracnose and Dieback",
+        "predicted_label": "Tomato :: Early Blight",
+        "top3_labels": [
+          "Tomato :: Early Blight",
+          "Brinjal :: Phomopsis Blight and Fruit Rot",
+          "Capsicum :: Phytophthora Blight and Fruit Rot"
+        ]
+      }
+    ],
+    "latency": {
+      "warmup_ms": 0.98,
+      "median_ms": 0.56,
+      "p95_ms": 0.64
+    }
+  },
+  "yield_estimator": {
+    "train_samples": 70,
+    "test_samples": 18,
+    "r2": 0.755,
+    "r2_95ci": [
+      0.3559,
+      0.7791
+    ],
+    "mae_kg_per_ha": 3914.08,
+    "mae_95ci": [
+      738.7726,
+      9168.216
+    ],
+    "rmse_kg_per_ha": 10111.72,
+    "median_dummy_mae_kg_per_ha": 7705.56,
+    "median_dummy_r2": -0.0956,
+    "worst_error_examples": [
+      {
+        "crop": "Sugarcane",
+        "district": "Mandya",
+        "season": "Whole Year",
+        "actual_kg_per_ha": 90000.0,
+        "predicted_kg_per_ha": 49936.39,
+        "abs_error_kg_per_ha": 40063.61
+      },
+      {
+        "crop": "Grapes",
+        "district": "Vijayapura",
+        "season": "Whole Year",
+        "actual_kg_per_ha": 22000.0,
+        "predicted_kg_per_ha": 8338.47,
+        "abs_error_kg_per_ha": 13661.53
+      },
+      {
+        "crop": "Pomegranate",
+        "district": "Vijayapura",
+        "season": "Whole Year",
+        "actual_kg_per_ha": 12000.0,
+        "predicted_kg_per_ha": 6960.54,
+        "abs_error_kg_per_ha": 5039.46
+      }
+    ],
+    "latency": {
+      "warmup_ms": 1.92,
+      "median_ms": 1.6,
+      "p95_ms": 1.8
+    }
+  },
+  "rag_50_eval": {
+    "total_cases": 50,
+    "passed_cases": 47,
+    "pass_rate_pct": 94.0,
+    "breakdown_by_type": {
+      "crop_disease": {
+        "total": 46,
+        "passed": 43
+      },
+      "unsupported_crop": {
+        "total": 1,
+        "passed": 1
+      },
+      "non_agricultural": {
+        "total": 2,
+        "passed": 2
+      },
+      "safety_check": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "latency_median_ms": 20.77,
+    "latency_p95_ms": 22.49,
+    "failure_examples": [
+      {
+        "id": 9,
+        "lang": "kn",
+        "query": "\u0ca6\u0caa\u0ccd\u0caa \u0cae\u0cc6\u0ca3\u0cb8\u0cbf\u0ca8\u0c95\u0cbe\u0caf\u0cbf \u0cac\u0cc2\u0ca6\u0cbf \u0cb0\u0ccb\u0c97 \u0ca8\u0cbf\u0caf\u0c82\u0ca4\u0ccd\u0cb0\u0ca3 \u0cb9\u0cc7\u0c97\u0cc6?",
+        "expected_crop": "Capsicum",
+        "detected_crop": null,
+        "retrieved_crop": "Chilli",
+        "top_score": 0.477
+      },
+      {
+        "id": 19,
+        "lang": "en",
+        "query": "Pumpkin powdery mildew white talcum-like powder on leaves treatment",
+        "expected_crop": "Pumpkin",
+        "detected_crop": "Pumpkin",
+        "retrieved_crop": "Bitter Gourd",
+        "top_score": 0.2184
+      },
+      {
+        "id": 28,
+        "lang": "en",
+        "query": "Fusarium wilt in red gram pigeonpea vascular browning and control",
+        "expected_crop": "Red Gram",
+        "detected_crop": null,
+        "retrieved_crop": "Chickpea",
+        "top_score": 0.6765
+      }
+    ]
+  },
+  "produce_quality_rules": {
+    "total_cases": 7,
+    "passed_cases": 7,
+    "latency": {
+      "warmup_ms": 0.01,
+      "median_ms": 0.0,
+      "p95_ms": 0.01
+    }
+  }
+}

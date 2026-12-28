@@ -1,10 +1,10 @@
-# AgriNexa AI — Internship Application Draft
+# FarmBridge AI — Internship Application Draft
 
 > **Use as a project portfolio aid, not as an internship offer or a claim of IEEE selection.** Replace every bracketed field with true personal information. Only retain technical claims you can explain and demonstrate from the repository.
 
 ## Project summary
 
-**AgriNexa AI** is a trilingual (`kn` / `en` / `hi`) agricultural decision-support prototype built with React, TypeScript, FastAPI, SQLAlchemy, and scikit-learn. It combines source-grounded ICAR/UAS retrieval, deterministic fallback behavior, offline caching, opt-in external LLM requests, tabular/text ML baselines, and weather data with explicit source and freshness distinctions.
+**FarmBridge AI** is a trilingual (`kn` / `en` / `hi`) agricultural decision-support prototype built with React, TypeScript, FastAPI, SQLAlchemy, and scikit-learn. It combines source-grounded ICAR/UAS retrieval, deterministic fallback behavior, offline caching, opt-in external LLM requests, tabular/text ML baselines, and weather data with explicit source and freshness distinctions.
 
 ## Resume bullets
 
@@ -21,7 +21,7 @@
 
 Dear [Hiring Manager / Recruiter Name],
 
-I am [Your Name], a [degree and year] student at [institution], applying for the [exact internship title] role. I have built AgriNexa AI, a multilingual agricultural decision-support prototype combining a FastAPI backend, React/TypeScript frontend, source-grounded retrieval, and evaluated scikit-learn baselines.
+I am [Your Name], a [degree and year] student at [institution], applying for the [exact internship title] role. I have built FarmBridge AI, a multilingual agricultural decision-support prototype combining a FastAPI backend, React/TypeScript frontend, source-grounded retrieval, and evaluated scikit-learn baselines.
 
 The project has documented internal benchmark results, including [choose one or two relevant metrics and state their dataset/split limitations]. I would be glad to discuss the engineering decisions, evaluation design, and remaining validation work. My resume is attached, and the project is available at [public repository or portfolio URL]. A short demo is available at [demo URL or recording].
 
