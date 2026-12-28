@@ -33,6 +33,8 @@ EVIDENCE_LABELS = {
 
 ALLOWED_SHARE_ORIGINS = {
     "https://agri-nexa-mu.vercel.app",
+    "https://farmbridge-ai-mu.vercel.app",
+    "https://farmbridge-ai.vercel.app",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 }
@@ -1028,7 +1030,10 @@ def resolve_allowed_share_origin(requested_origin: Optional[str] = None) -> str:
 
     if requested_origin:
         cand = requested_origin.strip().rstrip("/")
-        if cand in allowed or re.fullmatch(r"https://agri-nexa[a-z0-9-]*\.vercel\.app", cand):
+        if cand in allowed or re.fullmatch(
+            r"https://(?:(?:agri-nexa|farmbridge-ai)[a-z0-9-]*|farmbridge-[a-z0-9]+-rajat-e502)\.vercel\.app",
+            cand,
+        ):
             return cand
     return (settings.FRONTEND_URL or "https://agri-nexa-mu.vercel.app").strip().rstrip("/")
 

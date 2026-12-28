@@ -463,7 +463,9 @@ def test_cors_allows_agri_nexa_preview_and_blocks_other_vercel_sites():
     for allowed_origin in (
         "https://agri-nexa-git-feat-quality-demo.vercel.app",
         "https://farmbridge-ai.vercel.app",
+        "https://farmbridge-ai-mu.vercel.app",
         "https://farmbridge-ai-git-main-rajat-e502.vercel.app",
+        "https://farmbridge-etd00a54p-rajat-e502.vercel.app",
     ):
         preview_ok = client.options(
             "/api/v1/market/quality-standards",
@@ -474,6 +476,11 @@ def test_cors_allows_agri_nexa_preview_and_blocks_other_vercel_sites():
         )
         assert preview_ok.status_code == 200
         assert preview_ok.headers.get("access-control-allow-origin") == allowed_origin
+
+    assert (
+        produce_quality_service.resolve_allowed_share_origin("https://farmbridge-ai-mu.vercel.app")
+        == "https://farmbridge-ai-mu.vercel.app"
+    )
 
     other_vercel_blocked = client.options(
         "/api/v1/market/quality-standards",

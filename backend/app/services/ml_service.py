@@ -38,29 +38,45 @@ class MLInferenceService:
         yield_path = os.path.join(self.artifacts_dir, "yield_estimator.joblib")
         report_path = os.path.join(self.artifacts_dir, "evaluation_report.json")
 
-        # Train once automatically only if artifacts are completely absent
-        if not (os.path.exists(crop_path) and os.path.exists(disease_path) and os.path.exists(yield_path)):
-            logger.warning("Pre-trained ML artifacts missing at %s. Running initial training...", self.artifacts_dir)
-            from backend.ml.train_models import main as train_all
-            train_all()
-
-        try:
-            if os.path.exists(crop_path):
-                self.crop_artifact = joblib.load(crop_path)
-            if os.path.exists(disease_path):
-                self.disease_artifact = joblib.load(disease_path)
-            if os.path.exists(yield_path):
-                self.yield_artifact = joblib.load(yield_path)
-            if os.path.exists(report_path):
+        # Load evaluation report independently so metrics remain readable even if joblib artifacts need rebuilding
+        if os.path.exists(report_path):
+            try:
                 with open(report_path, "r", encoding="utf-8") as f:
                     self.evaluation_report = json.load(f)
+            except Exception as report_err:
+                logger.warning("Failed to read evaluation_report.json: %s", report_err)
 
-            self.loaded = bool(self.crop_artifact and self.disease_artifact and self.yield_artifact)
-            logger.info("ML models loaded successfully (loaded=%s)", self.loaded)
-        except Exception as e:
-            logger.exception("Failed to load ML artifacts: %s", str(e))
-            self.loaded = False
+        def _try_load_joblibs() -> bool:
+            try:
+                if os.path.exists(crop_path) and os.path.exists(disease_path) and os.path.exists(yield_path):
+                    self.crop_artifact = joblib.load(crop_path)
+                    self.disease_artifact = joblib.load(disease_path)
+                    self.yield_artifact = joblib.load(yield_path)
+                    return bool(self.crop_artifact and self.disease_artifact and self.yield_artifact)
+            except Exception as load_err:
+                logger.warning("Failed to unpickle ML artifacts (%s); will rebuild for current environment.", load_err)
+                self.crop_artifact = None
+                self.disease_artifact = None
+                self.yield_artifact = None
+            return False
 
+        # Train once automatically if artifacts are missing or incompatible with runtime scikit-learn/numpy
+        if not _try_load_joblibs():
+            logger.warning("Rebuilding ML artifacts at %s...", self.artifacts_dir)
+            try:
+                from backend.ml.train_models import main as train_all
+                train_all()
+                self.loaded = _try_load_joblibs()
+                if os.path.exists(report_path):
+                    with open(report_path, "r", encoding="utf-8") as f:
+                        self.evaluation_report = json.load(f)
+            except Exception as rebuild_err:
+                logger.exception("Failed to rebuild ML artifacts: %s", str(rebuild_err))
+                self.loaded = False
+        else:
+            self.loaded = True
+
+        logger.info("ML models loaded successfully (loaded=%s)", self.loaded)
         return self.get_status()
 
     def ensure_loaded(self) -> None:

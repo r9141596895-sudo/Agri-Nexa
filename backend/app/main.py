@@ -83,7 +83,7 @@ def build_cors_origins(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=build_cors_origins(settings.APP_ENV, settings.CORS_ORIGINS, settings.FRONTEND_URL),
-    allow_origin_regex=r"^https://(?:agri-nexa|farmbridge-ai)[a-z0-9-]*\.vercel\.app$",
+    allow_origin_regex=r"^https://(?:(?:agri-nexa|farmbridge-ai)[a-z0-9-]*|farmbridge-[a-z0-9]+-rajat-e502)\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
