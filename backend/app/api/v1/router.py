@@ -6,10 +6,13 @@ from pathlib import Path
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Header, UploadFile, File, Form, Query
 from fastapi.responses import Response
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.core.database import get_db
+from backend.app.core.database import engine, get_db
+from backend.app.core.rate_limit import rate_limit_ai, rate_limit_auth, rate_limit_public
 from backend.app.core.security import verify_password, hash_password, create_access_token, decode_access_token
 from backend.app.models.models import (
     User, FarmerProfile, Crop, CropGuide, CropPlan,
@@ -58,20 +61,24 @@ def get_current_user_optional(
 ) -> Optional[User]:
     """
     Decodes JWT Bearer token when provided for strict multi-user isolation.
+    Rejects malformed/expired Bearer tokens with 401 rather than falling back to the demo user.
     Falls back to demo farmer only when no Authorization header is sent.
     """
-    if authorization and authorization.lower().startswith("bearer "):
+    if authorization is not None and authorization.strip():
+        if not authorization.lower().startswith("bearer "):
+            raise HTTPException(status_code=401, detail="Invalid authorization scheme.")
         token = authorization.split(" ", 1)[1].strip()
         payload = decode_access_token(token)
-        if payload and payload.get("sub"):
-            try:
-                uid = int(payload["sub"])
-                user = db.query(User).filter(User.id == uid).first()
-                if user:
-                    return user
-            except (ValueError, TypeError):
-                pass
-        return None
+        if not payload or not payload.get("sub"):
+            raise HTTPException(status_code=401, detail="Invalid or expired authentication token.")
+        try:
+            uid = int(payload["sub"])
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=401, detail="Invalid authentication token subject.")
+        user = db.query(User).filter(User.id == uid).first()
+        if not user or not user.is_active:
+            raise HTTPException(status_code=401, detail="Authenticated user not found.")
+        return user
 
     return db.query(User).filter(User.phone_or_email == "farmer@krishi.in").first()
 
@@ -118,11 +125,18 @@ def _serialize_user_with_profile(user: User, profile: Optional[FarmerProfile]) -
 # --- Health & Diagnostics ---
 @api_router.get("/health")
 def health_check(db: Session = Depends(get_db)):
-    chunks_count = db.query(KnowledgeChunk).count()
+    try:
+        db.execute(text("SELECT 1"))
+        chunks_count = db.query(KnowledgeChunk).count()
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail=f"Database unavailable: {type(exc).__name__}") from exc
     return {
         "status": "healthy",
         "app": "FarmBridge AI",
         "version": "1.1.0",
+        "database_connected": True,
+        "database_dialect": engine.dialect.name,
+        "neon_postgresql": engine.dialect.name == "postgresql" and "neon.tech" in settings.DATABASE_URL,
         "groq_configured": groq_service.is_configured(),
         "groq_model": groq_service.model,
         "ml_status": ml_service.get_status(),
@@ -131,7 +145,7 @@ def health_check(db: Session = Depends(get_db)):
 
 
 # --- Auth Endpoints ---
-@api_router.post("/auth/register", response_model=Token)
+@api_router.post("/auth/register", response_model=Token, dependencies=[Depends(rate_limit_auth)])
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.phone_or_email == user_in.phone_or_email).first()
     if existing:
@@ -156,7 +170,7 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     }
 
 
-@api_router.post("/auth/login", response_model=Token)
+@api_router.post("/auth/login", response_model=Token, dependencies=[Depends(rate_limit_auth)])
 def login(login_in: UserLogin, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.phone_or_email == login_in.phone_or_email).first()
     if not user or not verify_password(login_in.password, user.hashed_password):
@@ -171,7 +185,7 @@ def login(login_in: UserLogin, db: Session = Depends(get_db)):
     }
 
 
-@api_router.post("/auth/farmer-login", response_model=Token)
+@api_router.post("/auth/farmer-login", response_model=Token, dependencies=[Depends(rate_limit_auth)])
 def farmer_login_or_register(data: FarmerRegistration, db: Session = Depends(get_db)):
     """
     Unified Farmer Portal Login/Registration endpoint with GPS & Agro-Profile capture.
@@ -259,7 +273,7 @@ def farmer_login_or_register(data: FarmerRegistration, db: Session = Depends(get
 
 
 # --- Chat Endpoint ---
-@api_router.post("/chat", response_model=ChatResponse)
+@api_router.post("/chat", response_model=ChatResponse, dependencies=[Depends(rate_limit_ai)])
 def chat_with_assistant(
     request: ChatRequest,
     db: Session = Depends(get_db),
@@ -276,10 +290,15 @@ def list_conversations(
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    query = db.query(Conversation)
-    if current_user:
-        query = query.filter(Conversation.user_id == current_user.id)
-    convs = query.order_by(Conversation.updated_at.desc()).limit(20).all()
+    if not current_user:
+        return []
+    convs = (
+        db.query(Conversation)
+        .filter(Conversation.user_id == current_user.id)
+        .order_by(Conversation.updated_at.desc())
+        .limit(20)
+        .all()
+    )
     return [
         {
             "id": c.id,
@@ -293,7 +312,14 @@ def list_conversations(
 
 
 @api_router.get("/chat/history/{conversation_id}")
-def get_conversation_history(conversation_id: str, db: Session = Depends(get_db)):
+def get_conversation_history(
+    conversation_id: str,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    conv = db.query(Conversation).filter(Conversation.id == conversation_id).first()
+    if not conv or (conv.user_id is not None and (not current_user or conv.user_id != current_user.id)):
+        raise HTTPException(status_code=404, detail="Conversation not found.")
     msgs = (
         db.query(ConversationMessage)
         .filter(ConversationMessage.conversation_id == conversation_id)
@@ -661,6 +687,15 @@ def get_market_prices(
     return market_service.query_prices(db=db, commodity=commodity, district=district, state=state, limit=limit)
 
 
+@api_router.post("/market/refresh")
+def refresh_market_prices(
+    state: str = "Karnataka",
+    commodity: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    return market_service.sync_live_agmarknet(db=db, state=state, commodity=commodity)
+
+
 @api_router.get("/market/summary")
 def get_market_summary(commodity: str, db: Session = Depends(get_db)):
     return market_service.get_commodity_summary(db=db, commodity=commodity)
@@ -912,7 +947,7 @@ def delete_produce_lot(
     return {"deleted": True, "id": lot_id, "lot_code": lot_code}
 
 
-@api_router.get("/market/lots/public/{share_token}", response_model=PublicProduceLotResponse)
+@api_router.get("/market/lots/public/{share_token}", response_model=PublicProduceLotResponse, dependencies=[Depends(rate_limit_public)])
 def get_public_produce_lot(
     share_token: str,
     origin: Optional[str] = Query(default=None),
@@ -941,7 +976,7 @@ def get_public_produce_lot(
     )
 
 
-@api_router.get("/market/lots/public/{share_token}/qr.svg")
+@api_router.get("/market/lots/public/{share_token}/qr.svg", dependencies=[Depends(rate_limit_public)])
 def get_public_produce_lot_qr(
     share_token: str,
     origin: Optional[str] = Query(default=None),
@@ -987,11 +1022,30 @@ def get_user_crop_plans(
 
 
 @api_router.put("/calendar/tasks/{task_id}/status")
-def update_task_status(task_id: int, status: str, db: Session = Depends(get_db)):
-    updated = calendar_service.update_task_status(db=db, task_id=task_id, status=status)
+def update_task_status(
+    task_id: int,
+    status: str,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    user_id = current_user.id if current_user else 1
+    updated = calendar_service.update_task_status(db=db, task_id=task_id, status=status, user_id=user_id)
     if not updated:
         raise HTTPException(status_code=404, detail="Task not found")
     return {"success": True, "task_id": updated.id, "status": updated.status}
+
+
+@api_router.delete("/calendar/plans/{plan_id}")
+def delete_crop_plan(
+    plan_id: int,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
+):
+    user_id = current_user.id if current_user else 1
+    deleted = calendar_service.delete_crop_plan(db=db, plan_id=plan_id, user_id=user_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Crop plan not found")
+    return {"deleted": True, "id": plan_id}
 
 
 # --- Document Upload, Validation & Soil ML Inference ---

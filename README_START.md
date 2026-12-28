@@ -81,3 +81,25 @@ Inspect `.env` (created from `.env.example`):
 - `docs/IEEE_SUBMISSION_DRAFT.md` contains a paper-preparation draft, documented internal results, limitations, and a venue/reproducibility checklist; citations and target-venue requirements still need completion. It is not an IEEE acceptance or selection notice.
 - `docs/INTERNSHIP_APPLICATION_DRAFT.md` contains evidence-based resume bullets and an editable email template. Replace placeholders with your real details; it is not an internship offer.
 - `agents/farmbridge-agent/` contains an optional standalone TypeScript agent scaffold built with the Vercel AI SDK (`ToolLoopAgent` + Vercel AI Gateway) targeting FarmBridge AI's read-only API endpoints (`npm install` and `AI_GATEWAY_API_KEY` required locally).
+
+---
+
+## 6. Neon Serverless PostgreSQL & Unified Vercel Deployment
+
+- **Neon PostgreSQL Schema & Migrations**:
+  - Declarative PostgreSQL schema: `backend/app/db/neon_schema.sql` (25 tables + composite query indexes).
+  - Non-destructive startup migrations (`ensure_schema_migrations`) and SQLite-to-Neon migration script:
+    ```bash
+    ./backend/.venv/bin/python -m backend.app.db.migrate_sqlite_to_neon --target "$DATABASE_URL"
+    ```
+  - Serverless pooling: on Vercel (`VERCEL=1`), `backend/app/core/database.py` automatically uses `NullPool` with SSL (`sslmode=require`) and a 10-second connect timeout suitable for Neon's pooler endpoint.
+- **Unified Vercel Services Deployment**:
+  - `vercel.json` builds both `frontend/` (Vite SPA) and `backend/` (FastAPI via `backend/main.py`) in one Vercel project, routing `/api/(.*)` to the backend and `/(.*)` to the frontend.
+  - Required/recommended Vercel Environment Variables:
+    - `DATABASE_URL` (or `NEON_DATABASE_URL`): Pooled Neon PostgreSQL connection string (`?sslmode=require`)
+    - `SECRET_KEY`: Random hex secret (`openssl rand -hex 32`) for JWT authentication
+    - `VITE_BACKEND_URL`: Leave blank (`""`) on unified Vercel deployment so requests target same-origin `/api/v1`
+    - `VERCEL_SUPPORT_LARGE_FUNCTIONS`: `1` (allows Python ML scientific packages within the Vercel Functions limit)
+    - `GROQ_API_KEY` *(optional)*: Live Groq LLM responses (`llama-3.3-70b-versatile`)
+    - `MARKET_DATA_API_KEY` *(optional)*: Data.gov.in AGMARKNET live mandi price refresh API key
+    - `WEATHER_API_KEY` *(optional)*: Fallback OpenWeatherMap current conditions key

@@ -13,17 +13,19 @@ export const SchemesView: React.FC<SchemesViewProps> = ({ language }) => {
   const [schemes, setSchemes] = useState<SchemeResult[]>([]);
   const [disclaimer, setDisclaimer] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchAssessment = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const data = await getSchemesAssessment();
       if (data) {
         setSchemes(data.schemes || []);
         setDisclaimer(data.disclaimer || '');
       }
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Unable to load government schemes assessment.');
     } finally {
       setIsLoading(false);
     }
@@ -82,6 +84,13 @@ export const SchemesView: React.FC<SchemesViewProps> = ({ language }) => {
           <span className="hidden sm:inline">{t.schemes.checkEligibility}</span>
         </button>
       </div>
+
+      {errorMsg && (
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center space-x-2 text-xs text-rose-800">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {isLoading ? (
         <div className="text-center py-12 text-stone-500 text-sm">

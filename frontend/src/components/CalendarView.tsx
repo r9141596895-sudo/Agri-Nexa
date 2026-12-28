@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, CheckCircle2, Plus, Sparkles, AlertCircle, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, CheckCircle2, Plus, Sparkles, AlertCircle, Loader2, Trash2 } from 'lucide-react';
 import { Language, CropPlan } from '../types';
 import { translations } from '../i18n/translations';
-import { getCropPlans, createCropPlan, updateCropTaskStatus } from '../services/api';
+import { getCropPlans, createCropPlan, updateCropTaskStatus, deleteCropPlan } from '../services/api';
 
 interface CalendarViewProps {
   language: Language;
@@ -128,6 +128,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ language }) => {
       console.error('Task status update failed:', e);
       // Re-fetch on error to revert
       await fetchPlans();
+    }
+  };
+
+  const handleDeletePlan = async (planId: number) => {
+    setErrorMsg(null);
+    try {
+      await deleteCropPlan(planId);
+      setPlans((prev) => prev.filter((p) => p.id !== planId));
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to delete crop calendar.');
     }
   };
 
@@ -274,9 +284,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ language }) => {
                     </strong>
                   </p>
                 </div>
-                <span className="text-xs font-bold bg-white text-krishi-800 px-3 py-1 rounded-full border border-krishi-200 shadow-2xs">
-                  {plan.status}
-                </span>
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs font-bold bg-white text-krishi-800 px-3 py-1 rounded-full border border-krishi-200 shadow-2xs">
+                    {plan.status}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePlan(plan.id)}
+                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition"
+                    title={language === 'kn' ? 'ಕ್ಯಾಲೆಂಡರ್ ಅಳಿಸಿ' : 'Delete crop plan'}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               <div className="p-5 space-y-3">

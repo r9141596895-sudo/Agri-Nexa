@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, Search, ShieldCheck, RefreshCw, Award } from 'lucide-react';
+import { TrendingUp, Search, ShieldCheck, RefreshCw, Award, AlertCircle } from 'lucide-react';
 import { Language, MarketObservation } from '../types';
 import { translations } from '../i18n/translations';
-import { getMarketPrices } from '../services/api';
+import { getMarketPrices, refreshMarketPrices } from '../services/api';
 import { ProduceQualityPanel } from './ProduceQualityPanel';
 
 interface MarketViewProps {
@@ -17,15 +17,34 @@ export const MarketView: React.FC<MarketViewProps> = ({ language, currentUser })
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDistrict, setSelectedDistrict] = useState('All');
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [syncNote, setSyncNote] = useState<string | null>(null);
 
   const fetchPrices = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const data = await getMarketPrices(searchTerm, selectedDistrict === 'All' ? undefined : selectedDistrict);
       setPrices(data || []);
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Unable to load market prices from database.');
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRefreshPrices = async () => {
+    setIsLoading(true);
+    setErrorMsg(null);
+    setSyncNote(null);
+    try {
+      const res = await refreshMarketPrices('Karnataka', searchTerm || undefined);
+      if (res?.message) {
+        setSyncNote(res.message);
+      }
+      await fetchPrices();
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Unable to refresh market prices.');
       setIsLoading(false);
     }
   };
@@ -87,13 +106,27 @@ export const MarketView: React.FC<MarketViewProps> = ({ language, currentUser })
             </div>
 
             <button
-              onClick={fetchPrices}
-              className="flex items-center space-x-1 px-3 py-1.5 rounded-lg text-xs bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium transition"
+              onClick={handleRefreshPrices}
+              disabled={isLoading}
+              className="flex items-center space-x-1 px-3 py-1.5 rounded-lg text-xs bg-stone-100 hover:bg-stone-200 disabled:opacity-60 text-stone-700 font-medium transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">ನವೀಕರಿಸಿ</span>
             </button>
           </div>
+
+          {errorMsg && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center space-x-2 text-xs text-rose-800">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {syncNote && (
+            <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-900">
+              {syncNote}
+            </div>
+          )}
 
           {/* Search & Filter Bar */}
           <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">

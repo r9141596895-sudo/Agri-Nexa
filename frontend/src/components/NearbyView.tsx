@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, Phone, CheckCircle } from 'lucide-react';
+import { MapPin, Phone, CheckCircle, AlertCircle } from 'lucide-react';
 import { Language } from '../types';
 import { translations } from '../i18n/translations';
 import { getNearbyServices } from '../services/api';
@@ -14,17 +14,19 @@ export const NearbyView: React.FC<NearbyViewProps> = ({ language }) => {
   const [selectedDistrict, setSelectedDistrict] = useState('Mandya');
   const [selectedType, setSelectedType] = useState('All');
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchServices = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const data = await getNearbyServices(
         selectedDistrict === 'All' ? undefined : selectedDistrict,
         selectedType === 'All' ? undefined : selectedType
       );
       setServices(data || []);
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Unable to load agricultural directory.');
     } finally {
       setIsLoading(false);
     }
@@ -80,6 +82,13 @@ export const NearbyView: React.FC<NearbyViewProps> = ({ language }) => {
           </select>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center space-x-2 text-xs text-rose-800">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {/* Directory Grid */}
       {isLoading ? (

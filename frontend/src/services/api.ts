@@ -209,6 +209,22 @@ export async function getMarketPrices(commodity?: string, district?: string) {
   return (await getCachedData('market_prices')) || [];
 }
 
+export async function refreshMarketPrices(state: string = 'Karnataka', commodity?: string) {
+  const params = new URLSearchParams({ state });
+  if (commodity && commodity.trim()) {
+    params.append('commodity', commodity.trim());
+  }
+  const res = await fetch(`${BASE_URL}/market/refresh?${params.toString()}`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Failed to refresh market prices');
+  }
+  return await res.json();
+}
+
 export async function createCropPlan(payload: { crop_id: number; planting_date: string; total_area: number; notes?: string }) {
   const res = await fetch(`${BASE_URL}/calendar/plans`, {
     method: 'POST',
@@ -249,6 +265,18 @@ export async function updateCropTaskStatus(taskId: number, status: string) {
     headers: getAuthHeaders(),
   });
   if (!res.ok) throw new Error('Failed to update task');
+  return await res.json();
+}
+
+export async function deleteCropPlan(planId: number) {
+  const res = await fetch(`${BASE_URL}/calendar/plans/${planId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Failed to delete crop plan');
+  }
   return await res.json();
 }
 

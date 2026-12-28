@@ -1,8 +1,9 @@
+import logging
 import os
 from pathlib import Path
 from typing import List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 if (BACKEND_DIR.parent / "backend").is_dir() and BACKEND_DIR.name == "backend":
@@ -39,8 +40,10 @@ class Settings(BaseSettings):
     BACKEND_URL: str = "http://localhost:8000"
     CORS_ORIGINS: Optional[str] = Field(default=None)
 
-    # Database
+    # Database (supports either DATABASE_URL or NEON_DATABASE_URL)
     DATABASE_URL: str = Field(default=f"sqlite:///{REPO_ROOT / 'krishi_mitra.db'}")
+    NEON_DATABASE_URL: Optional[str] = Field(default=None)
+    RATE_LIMIT_ENABLED: bool = Field(default=True)
 
     # Optional integrations
     WEATHER_API_KEY: Optional[str] = None
@@ -64,18 +67,34 @@ class Settings(BaseSettings):
             return str((REPO_ROOT / path).resolve())
         return str(path)
 
-    @field_validator("DATABASE_URL", mode="before")
+    @field_validator("DATABASE_URL", "NEON_DATABASE_URL", mode="before")
     @classmethod
-    def _normalize_database_url(cls, value: str) -> str:
+    def _normalize_database_url(cls, value: Optional[str]) -> Optional[str]:
         if not isinstance(value, str):
             return value
         value = value.strip()
+        if not value:
+            return None
         if value.startswith("postgres://"):
             return "postgresql://" + value.removeprefix("postgres://")
         if value.startswith("sqlite:///./"):
             rel_part = value.removeprefix("sqlite:///./")
             return f"sqlite:///{(REPO_ROOT / rel_part).resolve()}"
         return value
+
+    @model_validator(mode="after")
+    def _apply_neon_and_security_defaults(self):
+        default_sqlite = f"sqlite:///{REPO_ROOT / 'krishi_mitra.db'}"
+        if self.NEON_DATABASE_URL and (not self.DATABASE_URL or self.DATABASE_URL == default_sqlite):
+            self.DATABASE_URL = self.NEON_DATABASE_URL
+        if (
+            self.SECRET_KEY == "replace-with-a-secure-random-secret-krishi-mitra-2026"
+            and (self.APP_ENV or "").strip().lower() == "production"
+        ):
+            logging.getLogger("krishi_mitra.config").warning(
+                "Default SECRET_KEY detected in production; configure SECRET_KEY environment variable."
+            )
+        return self
 
     model_config = SettingsConfigDict(
         env_file=str(REPO_ROOT / ".env"),

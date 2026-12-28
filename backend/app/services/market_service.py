@@ -1,17 +1,120 @@
 import logging
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
+import httpx
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
+from backend.app.core.config import settings
 from backend.app.models.models import MarketObservation
 from backend.app.schemas.schemas import MarketObservationItem
 
 logger = logging.getLogger("krishi_mitra.market")
 
+DATA_GOV_AGMARKNET_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
+
+
 class MarketDataService:
     """
     Agricultural Market Price Integration Service.
-    Retrieves and queries real mandi observations (AGMARKNET & Karnataka APMC).
+    Queries persisted Neon/SQL market observations and supports optional live
+    refresh from the official data.gov.in AGMARKNET API when MARKET_DATA_API_KEY is configured.
     """
+
+    def sync_live_agmarknet(
+        self,
+        db: Session,
+        state: str = "Karnataka",
+        commodity: Optional[str] = None,
+        limit: int = 25,
+    ) -> Dict[str, Any]:
+        api_key = (settings.MARKET_DATA_API_KEY or "").strip()
+        if not api_key:
+            return {
+                "refreshed": False,
+                "live_api_configured": False,
+                "inserted_or_updated": 0,
+                "message": "MARKET_DATA_API_KEY is not configured. Serving persisted AGMARKNET database records without fabricating prices.",
+            }
+
+        params: Dict[str, Any] = {
+            "api-key": api_key,
+            "format": "json",
+            "limit": min(max(limit, 1), 100),
+            "filters[state]": state,
+        }
+        if commodity and commodity.strip():
+            params["filters[commodity]"] = commodity.strip()
+
+        try:
+            with httpx.Client(timeout=12.0) as client:
+                resp = client.get(DATA_GOV_AGMARKNET_URL, params=params)
+                resp.raise_for_status()
+                payload = resp.json()
+        except Exception as exc:
+            logger.warning("AGMARKNET live API sync failed: %s", exc)
+            return {
+                "refreshed": False,
+                "live_api_configured": True,
+                "inserted_or_updated": 0,
+                "message": f"AGMARKNET live fetch failed ({exc}). Serving last persisted database records.",
+            }
+
+        records = payload.get("records") or []
+        saved = 0
+        for rec in records:
+            c_name = str(rec.get("commodity") or "").strip()
+            market_center = str(rec.get("market") or "").strip()
+            district = str(rec.get("district") or "").strip()
+            obs_date = str(rec.get("arrival_date") or "").strip()
+            try:
+                min_p = float(rec.get("min_price"))
+                max_p = float(rec.get("max_price"))
+                modal_p = float(rec.get("modal_price"))
+            except (TypeError, ValueError):
+                continue
+            if not (c_name and market_center and district and obs_date):
+                continue
+
+            existing = (
+                db.query(MarketObservation)
+                .filter(
+                    MarketObservation.commodity_name == c_name,
+                    MarketObservation.market_center == market_center,
+                    MarketObservation.observation_date == obs_date,
+                )
+                .first()
+            )
+            if existing:
+                existing.min_price = min_p
+                existing.max_price = max_p
+                existing.modal_price = modal_p
+                existing.variety = str(rec.get("variety") or existing.variety or "Common")
+                existing.source = "AGMARKNET Live API (data.gov.in)"
+            else:
+                db.add(
+                    MarketObservation(
+                        commodity_name=c_name,
+                        commodity_name_kn=c_name,
+                        variety=str(rec.get("variety") or "Common"),
+                        market_center=market_center,
+                        district=district,
+                        state=str(rec.get("state") or state),
+                        min_price=min_p,
+                        max_price=max_p,
+                        modal_price=modal_p,
+                        price_unit="Rs/Quintal",
+                        observation_date=obs_date,
+                        source="AGMARKNET Live API (data.gov.in)",
+                    )
+                )
+            saved += 1
+
+        db.commit()
+        return {
+            "refreshed": True,
+            "live_api_configured": True,
+            "inserted_or_updated": saved,
+            "message": f"Synchronized {saved} AGMARKNET records into database.",
+        }
 
     def query_prices(
         self,

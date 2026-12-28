@@ -119,16 +119,39 @@ class CalendarService:
         self,
         db: Session,
         task_id: int,
-        status: str
+        status: str,
+        user_id: Optional[int] = None,
     ) -> Optional[CropTask]:
-        task = db.query(CropTask).filter(CropTask.id == task_id).first()
+        query = db.query(CropTask).join(CropPlan).filter(CropTask.id == task_id)
+        if user_id is not None:
+            query = query.filter(CropPlan.user_id == user_id)
+        task = query.first()
         if not task:
             return None
         task.status = status
         if status == "COMPLETED":
             task.completed_at = datetime.now(timezone.utc)
+        else:
+            task.completed_at = None
         db.commit()
         db.refresh(task)
         return task
+
+    def delete_crop_plan(
+        self,
+        db: Session,
+        plan_id: int,
+        user_id: int,
+    ) -> bool:
+        plan = (
+            db.query(CropPlan)
+            .filter(CropPlan.id == plan_id, CropPlan.user_id == user_id)
+            .first()
+        )
+        if not plan:
+            return False
+        db.delete(plan)
+        db.commit()
+        return True
 
 calendar_service = CalendarService()

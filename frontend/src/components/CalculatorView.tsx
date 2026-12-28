@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Calculator, Download, TrendingUp, FileText } from 'lucide-react';
+import { Calculator, Download, TrendingUp, FileText, AlertCircle } from 'lucide-react';
 import { Language, CostBreakdown, ProfitabilityResponse } from '../types';
 import { translations } from '../i18n/translations';
 import { calculateProfitability, downloadReport } from '../services/api';
 
 interface CalculatorViewProps {
   language: Language;
+  currentUser?: any;
 }
 
-export const CalculatorView: React.FC<CalculatorViewProps> = ({ language }) => {
+export const CalculatorView: React.FC<CalculatorViewProps> = ({ language, currentUser }) => {
   const t = translations[language];
 
   const [cropName, setCropName] = useState('Finger Millet (Ragi)');
@@ -32,9 +33,11 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({ language }) => {
 
   const [result, setResult] = useState<ProfitabilityResponse | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleCalculate = async () => {
     setIsCalculating(true);
+    setErrorMsg(null);
     try {
       const data = await calculateProfitability({
         crop_name: cropName,
@@ -46,8 +49,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({ language }) => {
         costs: costs,
       });
       setResult(data);
-    } catch (e) {
-      alert('Error calculating profitability');
+    } catch (e: any) {
+      setErrorMsg(e?.message || 'Unable to calculate profitability right now.');
     } finally {
       setIsCalculating(false);
     }
@@ -57,8 +60,8 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({ language }) => {
     if (!result) return;
     const reportData = {
       title: `${cropName} Farm Profitability Report`,
-      farmer_name: 'Shivananda Gowda',
-      location: 'Mandya, Karnataka',
+      farmer_name: currentUser?.full_name || 'Farmer',
+      location: currentUser?.district ? `${currentUser.district}, ${currentUser?.state || 'Karnataka'}` : 'Karnataka',
       language,
       details: {
         'Crop Name': result.crop_name,
@@ -88,6 +91,13 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({ language }) => {
           </div>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center space-x-2 text-xs text-rose-800">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Input Form Column (7 cols) */}
@@ -280,6 +290,13 @@ export const CalculatorView: React.FC<CalculatorViewProps> = ({ language }) => {
           )}
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center space-x-2 text-xs text-rose-800">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
     </div>
   );
 };

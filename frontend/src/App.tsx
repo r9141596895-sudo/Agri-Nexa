@@ -412,7 +412,7 @@ export const App: React.FC = () => {
 
           {activeTab === 'calculator' && (
             <div className="bg-[#141A17]/80 backdrop-blur-xl border border-[rgba(154,205,50,0.2)] rounded-3xl p-5 shadow-2xl">
-              <CalculatorView language={language} />
+              <CalculatorView language={language} currentUser={currentUser} />
             </div>
           )}
 
